@@ -300,7 +300,7 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
 }
 
 // Thanh tóm tắt dính ở đáy màn hình điện thoại / máy tính bảng: khung "Hộp quà của bạn" nằm SAU danh sách món nên khách
-// không thấy ô được điền. Thanh có z-30, thấp hơn nút nhạc, nút "Lên đầu trang" (z-40) và thông báo giỏ (z-50);
+// không thấy ô được điền. Thanh có z-30, thấp hơn nút "Lên đầu trang" (z-40) và thông báo giỏ (z-50);
 // các nút đó được nâng lên trên thanh nhờ biến --bottom-bar (globals.css), bật bằng class has-gift-bar ở <html>.
 function GiftBottomBar({ count, size, total, onOpen }: { count: number; size: number; total: number; onOpen: () => void }) {
   useEffect(() => {

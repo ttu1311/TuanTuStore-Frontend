@@ -20,7 +20,6 @@ export const STORAGE_KEYS = {
   wishlists: "tuantustore-wishlists", // id người dùng -> id các sản phẩm yêu thích (lưu theo tài khoản)
   coupons: "tuantustore-coupons", // mã giảm giá chủ cửa hàng tạo ở /admin/ma-giam-gia
   recentSearches: "tuantustore-recent-searches", // tối đa 5 từ khóa vừa tìm ở ô tìm kiếm trên header, mới nhất đứng đầu (src/lib/search.ts)
-  music: "tuantustore-music", // nhạc nền: { trackId, currentTime, volume, muted } (src/context/MusicContext.tsx)
   migrations: "tuantustore-migrations", // id các bước dọn dữ liệu MỘT LẦN đã chạy trên trình duyệt này (xem runMigrations)
 } as const;
 
@@ -80,6 +79,7 @@ export function initializeStorage() {
 const migrations: { id: string; run: () => boolean }[] = [
   { id: "remove-legacy-admin", run: removeLegacyAdminAccount },
   { id: "remove-contact-requests", run: removeContactRequests },
+  { id: "remove-music-state", run: removeMusicState },
   ...replacedSamples().map((sample) => ({ id: `replace-${sample.id}`, run: () => removeReplacedSample(sample) })),
 ];
 
@@ -165,6 +165,19 @@ function removeContactRequests() {
   try {
     window.localStorage.removeItem(LEGACY_CONTACT_REQUESTS_KEY);
     return window.localStorage.getItem(LEGACY_CONTACT_REQUESTS_KEY) === null;
+  } catch {
+    return false;
+  }
+}
+
+// Nhạc nền đã bị bỏ khỏi website, nên khóa lưu trạng thái trình phát (bài đang nghe, vị trí, âm lượng) không còn ai đọc: xóa đi.
+// Cách làm giống removeContactRequests ở trên.
+const LEGACY_MUSIC_KEY = "tuantustore-music";
+
+function removeMusicState() {
+  try {
+    window.localStorage.removeItem(LEGACY_MUSIC_KEY);
+    return window.localStorage.getItem(LEGACY_MUSIC_KEY) === null;
   } catch {
     return false;
   }

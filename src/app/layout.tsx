@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Lora } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
-import { MusicProvider } from "@/context/MusicContext";
 import { StoreProvider } from "@/context/StoreContext";
 import { SCROLL_WATCHER_SCRIPT } from "@/lib/scrollWatcher";
 
@@ -31,10 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Ghi nhận người dùng tự cuộn từ lúc trình duyệt đọc trang, trước React: xem src/lib/scrollWatcher.ts */}
         <Script id="scroll-watcher" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: SCROLL_WATCHER_SCRIPT }} />
         {/* Toàn bộ dữ liệu website (sản phẩm, người dùng, đơn hàng, giỏ hàng) nằm trong trình duyệt: xem src/context/StoreContext.tsx */}
-        <StoreProvider>
-          {/* Nhạc nền: <audio> nằm ở đây (layout gốc không bị dựng lại khi chuyển trang), nên nhạc không ngắt. Xem src/context/MusicContext.tsx */}
-          <MusicProvider>{children}</MusicProvider>
-        </StoreProvider>
+        <StoreProvider>{children}</StoreProvider>
       </body>
     </html>
   );

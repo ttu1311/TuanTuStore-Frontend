@@ -187,9 +187,8 @@ Unknown pages and unknown products show a Vietnamese "Lỗi 404" message.
 | `tuantustore-wishlists` | wishlist per account: `{ userId: [productId, …] }` | — (created at the first ♡) |
 | `tuantustore-product-views` | `{ productId: number of detail-page views }` in this browser (breaks ties in "Sản phẩm bán chạy" while nothing has been sold) | — (created at the first product view) |
 | `tuantustore-recently-viewed` | ids of the products this browser opened last (shown in "Đã xem gần đây") | — (not created until a product is opened) |
-| `tuantustore-migrations` | ids of the one-time clean-ups this browser already ran, e.g. `remove-legacy-admin` (removes the old sample admin account `admin@tuantustore.vn` and every `role` field) `remove-contact-requests` (deletes the old key `tuantustore-contact-requests` left by the removed Liên hệ page) and `replace-<id>` for the 6 replaced products (see below); see `runMigrations` in `src/lib/storage.ts` | written on the first visit |
+| `tuantustore-migrations` | ids of the one-time clean-ups this browser already ran, e.g. `remove-legacy-admin` (removes the old sample admin account `admin@tuantustore.vn` and every `role` field) `remove-contact-requests` (deletes the old key `tuantustore-contact-requests` left by the removed Liên hệ page), `remove-music-state` (deletes the old key `tuantustore-music` left by the removed background music player) and `replace-<id>` for the 6 replaced products (see below); see `runMigrations` in `src/lib/storage.ts` | written on the first visit |
 | `tuantustore-recent-searches` | the last 5 keywords searched in the header search box, newest first (shown as "Tìm gần đây") | — (created at the first search) |
-| `tuantustore-music` | background music: `{ trackId, currentTime, volume, muted }` (track saved by id, see `src/data/playlist.ts`) | — (created when the player is first used) |
 
 - **First visit:** a key that does not exist yet is filled with its default value. A key that already has data is
   **never overwritten**, so refreshing the page keeps every change (new products, accounts, orders…).
@@ -322,11 +321,6 @@ read from `localStorage`. This avoids hydration errors, because the server has n
   (capped at the subtotal) for an account with no order except cancelled ones, so a cancelled first order gives it back. Checkout
   shows "Đơn đầu tiên của bạn? Dùng mã CHAOBAN giảm 20.000₫" with an "Áp dụng" button while the customer is eligible and has no
   discount code yet; `placeOrder` checks it again through `applyCodes`. The Admin cannot create a code named `CHAOBAN`, `HANHTRINH50` or `HOCHIEU50`.
-- **Background music** (round button at the bottom left of every shop page, not on `/admin`): it never starts by itself. One
-  `<audio>` element lives in `MusicProvider` (`src/context/MusicContext.tsx`) inside the root layout, so the music keeps playing
-  while the customer moves between pages. After a reload the track and position come back, paused ("Nghe tiếp «…»"). A file
-  that cannot load is skipped with a short message; if every file fails the player stops and says "Chưa phát được nhạc nền".
-  Two open tabs never play at the same time. The music files go in `public/audio` (see Credits).
 - The help and policy pages are sample policies for this student project, and each page says so.
 
 ## Troubleshooting
@@ -354,16 +348,6 @@ print, ask the designer for a vector or a larger file.
 Photos: Wikimedia Commons (full list below). Fonts: the whole site is set in Arial (a system font, nothing to download); only the shop name in the logo uses Lora (Google Fonts)
 
 Homepage banner photos (`public/images/banner`): supplied by the shop owner (illustrations; the dishes are not all products sold in the shop).
-
-Background music (`public/audio`, listed in `src/data/playlist.ts`):
-
-- `satie-gymnopedie-1.mp3`: "Gymnopédie No. 1" by Erik Satie, played by Robin Alciatore, **public domain** (MP3 version made by
-  Wikimedia Commons from the original Ogg file) —
-  https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg
-- `noi-nay-co-anh.mp3`: "Nơi này có anh" by Sơn Tùng M-TP. **Copyrighted**: used with the permission the project owner obtained
-  for this site. Remove it if that permission ends.
-- `thanh-do.mp3`: "Thành Đô" by GUrbane (label: ZuongZero Entertainment, from the file's own tags). **Copyrighted**: used with the
-  permission the project owner obtained for this site. Remove it if that permission ends.
 
 Photos of the products (Wikimedia Commons; each one cropped to a square and resized). **"Illustration"** means the photo shows
 the same kind of product but was not made or photographed at the place in the product name (or the file page does not say
