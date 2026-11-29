@@ -172,13 +172,16 @@ export default function AdminCoupons() {
             </tr>
           </thead>
           <tbody>
-            {/* Mã hệ thống (hộ chiếu, CHAOBAN): cố định trong code, chỉ để Admin thấy đủ các mã khách có thể nhập */}
+            {/* Mã hệ thống (hành trình, CHAOBAN): cố định trong code, chỉ để Admin thấy đủ các mã khách có thể nhập */}
             <tr className="group">
-              <td className={`${td} font-semibold`}>{PASSPORT_COUPON.code}</td>
+              <td className={`${td} font-semibold`}>
+                {PASSPORT_COUPON.code}
+                <span className="block text-xs font-normal text-ink-muted">Tên cũ: {PASSPORT_COUPON.oldCode}</span>
+              </td>
               <td className={td}>
                 {describeCoupon({ kind: "PERCENT", value: PASSPORT_COUPON.percent, maxDiscount: PASSPORT_COUPON.maxDiscount })}
               </td>
-              <td className={td}>Đủ {PASSPORT_COUPON.stampsNeeded} dấu Hộ chiếu đặc sản</td>
+              <td className={td}>Đủ {PASSPORT_COUPON.stampsNeeded} dấu Hành trình đặc sản</td>
               <td className={`${td} whitespace-nowrap tabular-nums`}>{ordersUsingCode(orders, PASSPORT_COUPON.code).length}</td>
               <td className={td}>
                 <span className="text-sm text-ink-muted">Luôn bật</span>

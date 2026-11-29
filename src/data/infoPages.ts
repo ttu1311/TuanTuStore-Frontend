@@ -107,7 +107,7 @@ export const infoPages: InfoPage[] = [
       },
       {
         question: "Làm sao để có mã giảm giá?",
-        answer: `Mỗi tỉnh bạn đã nhận được đặc sản được đóng một con dấu trong “Hộ chiếu đặc sản” (trang Tài khoản). Đóng đủ ${PASSPORT_COUPON.stampsNeeded} dấu, bạn nhận mã ${PASSPORT_COUPON.code}: giảm ${PASSPORT_COUPON.percent}% tạm tính, tối đa ${formatVND(PASSPORT_COUPON.maxDiscount)}, dùng một lần. Nhập mã ở ô “Mã giảm giá” khi thanh toán.`,
+        answer: `Mỗi tỉnh bạn đã nhận được đặc sản được đóng một con dấu trong “Hành trình đặc sản” (trang Tài khoản). Đóng đủ ${PASSPORT_COUPON.stampsNeeded} dấu, bạn nhận mã ${PASSPORT_COUPON.code}: giảm ${PASSPORT_COUPON.percent}% tạm tính, tối đa ${formatVND(PASSPORT_COUPON.maxDiscount)}, dùng một lần. Nhập mã ở ô “Mã giảm giá” khi thanh toán.`,
       },
       {
         question: "Tôi dùng được mấy mã giảm giá cho một đơn?",

@@ -12,7 +12,7 @@ import { useStore } from "@/context/StoreContext";
 // Nội dung của từng trang /tai-khoan/...: lấy người đang đăng nhập rồi dựng đúng Section trong khung (AccountCard).
 // Các trang (page.tsx) là server component nên không tự đọc được người dùng trong localStorage; chúng gọi các panel này.
 // Luôn nằm trong <RequireLogin>, nên currentUser chắc chắn có; "if (!currentUser) return null" chỉ để TypeScript yên tâm.
-// Bề rộng: lịch sử mua hàng, yêu thích, hộ chiếu dùng hết chiều rộng trang; thông tin cá nhân chia hai khung bằng nhau từ lg;
+// Bề rộng: lịch sử mua hàng, yêu thích, hành trình dùng hết chiều rộng trang; thông tin cá nhân chia hai khung bằng nhau từ lg;
 // đổi mật khẩu là một khung hẹp (AccountShell căn nó giữa trang).
 
 export function ProfilePanel() {

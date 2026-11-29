@@ -154,7 +154,7 @@ exists only in that phone's browser. It does not appear in the Admin pages opene
 | `/tai-khoan` | My account, **one page per section**, the page content uses the full page width like the other pages, in cards (`AccountCard`): purchase history, favourites and the passport are one full-width card, **Thông tin cá nhân** is two equal cards side by side from `lg` up (profile on the left, default delivery address on the right; stacked below `lg`), and **Đổi mật khẩu** is one narrow card (`max-w-xl`) centred on the page with a centred title. There is **no menu on the account pages**: when logged in, the name in the header is a button (click, not hover) that opens a drop-down with the 5 pages and "Đăng xuất" (`src/components/layout/AccountMenu.tsx`; the list of pages is `src/components/account/accountLinks.ts`), and the open page is highlighted there. Each page has a small line "Tài khoản của tôi" and a large title with the section name. "Đăng xuất" signs out at once and goes to `/` (no confirmation, never through `/dang-nhap`: `useSignOutToHome` + the flag in `src/lib/signOut.ts`). All pages need a login (a guest is sent to `/dang-nhap` and comes back to the same page). This page is **Thông tin cá nhân**: profile and **default delivery address**. Old links `?tab=orders` / `?tab=wishlist` / `?tab=passport` redirect to the pages below |
 | `/tai-khoan/lich-su-mua-hang` | Purchase history: QR code again for unpaid transfers, cancel a pending order, star rating and comment for each product of a completed order |
 | `/tai-khoan/yeu-thich` | **Sản phẩm yêu thích**: the products saved with ♡ (saved per account) |
-| `/tai-khoan/ho-chieu` | "Hộ chiếu đặc sản": one stamp per province, the passport coupon |
+| `/tai-khoan/ho-chieu` | "Hành trình đặc sản": one stamp per province, the passport coupon |
 | `/tai-khoan/doi-mat-khau` | Change password |
 | `/hop-qua` | "Hộp quà Ba Miền": ask occasion and budget (optional; `?dip=` and `?ngan-sach=` pre-select them), the box is filled with **one in-stock product per region** (best match first, then best seller; if a region has nothing matching it says "món gần nhất"), change any slot, then add the whole box to the cart and go straight to it. Logic in `src/lib/giftBox.ts` |
 | `/tra-cuu-don-hang` | Order lookup without login: order code + phone number. Reads `?ma=` (the "Đặt hàng thành công" screen links here) |
@@ -166,7 +166,7 @@ exists only in that phone's browser. It does not appear in the Admin pages opene
 | `/admin/don-hang` | Admin: orders — details, change status ("Đã hủy" returns the goods to stock), "Xác nhận đã nhận tiền" for bank transfers, delete |
 | `/admin/thong-ke` | Admin: purchases per product — sold, orders, revenue, views, stock; click a column to sort. **"Tỉnh bán chạy"**: completed orders in the selected period (7/30/90 days/all) grouped by the **product's province of origin** (not the buyer's), top 10 by revenue (goods only: price × quantity, without shipping or order discount; ties by quantity) with the region in small text, quantity and order count, plus "X/34 tỉnh đã có món bán ra". Products deleted from the shop go under "Không rõ xuất xứ" (orders do not store the origin). Logic: `provinceSales` in `src/lib/stats.ts` |
 | `/admin/nguoi-dung` | Admin: customer accounts — view, delete (there are no roles any more) |
-| `/admin/ma-giam-gia` | Admin: discount codes — create a code (percent with optional cap, fixed amount, or free shipping; optional minimum subtotal and total number of uses), see how many orders used it, turn off, delete. The system codes `HOCHIEU50` and `CHAOBAN` are listed read-only with their usage count and cannot be created again |
+| `/admin/ma-giam-gia` | Admin: discount codes — create a code (percent with optional cap, fixed amount, or free shipping; optional minimum subtotal and total number of uses), see how many orders used it, turn off, delete. The system codes `HANHTRINH50` (old name `HOCHIEU50`) and `CHAOBAN` are listed read-only with their usage count and cannot be created again |
 | `/api/captcha/verify` | Route Handler (server): verifies a Turnstile token with Cloudflare `siteverify` using the secret key |
 | `/api/admin/login`, `/api/admin/logout`, `/api/admin/session` | Route Handlers (server): admin login, logout, and "is this browser's admin session valid?" |
 
@@ -310,16 +310,18 @@ read from `localStorage`. This avoids hydration errors, because the server has n
 - **Câu chuyện sản phẩm** (how to enjoy, storage, best season) is `Product.story`. "Mùa ngon nhất" is only filled in for products
   with a well-known season; an empty field is not shown. Browsers that saved the products before these fields existed receive
   them once; a product the Admin has saved keeps what the Admin wrote (see `applySeedUpdates`).
-- **Hộ chiếu đặc sản** stamps a province when one of the customer's orders containing a product from there is completed;
-  orders not completed yet show as "Đang trên đường tới bạn". With **17 stamps** the customer unlocks the coupon `HOCHIEU50`
-  (50% of the subtotal, at most 200.000₫, once per account; a cancelled order gives it back). `placeOrder` checks it again. Rules are in `src/lib/coupons.ts`; the order keeps `Order.coupon`.
+- **Hành trình đặc sản** stamps a province when one of the customer's orders containing a product from there is completed;
+  orders not completed yet show as "Đang trên đường tới bạn". With **17 stamps** the customer unlocks the coupon `HANHTRINH50`
+  (50% of the subtotal, at most 200.000₫, once per account; a cancelled order gives it back). Its old name `HOCHIEU50` is the
+  same code: typing it applies `HANHTRINH50`, new orders store `HANHTRINH50`, and old orders that stored `HOCHIEU50` still count as
+  having used it (no data migration needed). `placeOrder` checks it again. Rules are in `src/lib/coupons.ts`; the order keeps `Order.coupon`.
 - **Discount codes from the shop** (`/admin/ma-giam-gia`, stored under `tuantustore-coupons`, none by default) follow the same
   rules: the customer must be logged in, each customer uses each code once, a cancelled order gives it back. One order takes at
   most one discount code (the passport code and `CHAOBAN` count as one) plus one free-shipping code (`Order.shippingCoupon`).
 - **`CHAOBAN`** (welcome code, defined in `src/lib/coupons.ts` like the passport code, not stored with the shop codes): 20.000₫ off
   (capped at the subtotal) for an account with no order except cancelled ones, so a cancelled first order gives it back. Checkout
   shows "Đơn đầu tiên của bạn? Dùng mã CHAOBAN giảm 20.000₫" with an "Áp dụng" button while the customer is eligible and has no
-  discount code yet; `placeOrder` checks it again through `applyCodes`. The Admin cannot create a code named `CHAOBAN` or `HOCHIEU50`.
+  discount code yet; `placeOrder` checks it again through `applyCodes`. The Admin cannot create a code named `CHAOBAN`, `HANHTRINH50` or `HOCHIEU50`.
 - **Background music** (round button at the bottom left of every shop page, not on `/admin`): it never starts by itself. One
   `<audio>` element lives in `MusicProvider` (`src/context/MusicContext.tsx`) inside the root layout, so the music keeps playing
   while the customer moves between pages. After a reload the track and position come back, paused ("Nghe tiếp «…»"). A file

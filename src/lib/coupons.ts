@@ -1,11 +1,11 @@
 // Mã giảm giá. Có hai nguồn:
 // - Mã hệ thống (cố định trong code, không nằm trong danh sách mã của Admin):
-//   + PASSPORT_COUPON: khách đã đóng đủ PASSPORT_COUPON.stampsNeeded dấu trong "Hộ chiếu đặc sản".
+//   + PASSPORT_COUPON: khách đã đóng đủ PASSPORT_COUPON.stampsNeeded dấu trong "Hành trình đặc sản".
 //   + WELCOME_COUPON (CHAOBAN): đơn đầu tiên của tài khoản (chưa có đơn nào không bị hủy).
 // - Mã do chủ cửa hàng tạo ở /admin/ma-giam-gia (Coupon, lưu trong localStorage): giảm %, giảm số tiền, hoặc miễn phí vận chuyển.
 // Quy tắc chung:
 // - Phải đăng nhập; mỗi khách dùng mỗi mã một lần. Đơn đã hủy không tính, nên hủy đơn thì dùng lại được.
-// - Mỗi đơn tối đa MỘT mã giảm giá (mã hộ chiếu và CHAOBAN cũng là mã giảm giá) và MỘT mã miễn phí vận chuyển.
+// - Mỗi đơn tối đa MỘT mã giảm giá (mã hành trình và CHAOBAN cũng là mã giảm giá) và MỘT mã miễn phí vận chuyển.
 // - Không có mã giảm giá thì đơn không được giảm. Số tiền giảm không bao giờ quá tạm tính.
 // Trang thanh toán và placeOrder (StoreContext) đều tính qua applyCodes, nên hai nơi luôn ra cùng một con số.
 import { calculateTotals } from "@/lib/cart";
@@ -14,7 +14,8 @@ import { buildPassport } from "@/lib/passport";
 import type { Coupon, CouponKind, Order, Product, User } from "@/types";
 
 export const PASSPORT_COUPON = {
-  code: "HOCHIEU50",
+  code: "HANHTRINH50",
+  oldCode: "HOCHIEU50", // tên cũ của CÙNG mã này: đơn cũ còn lưu tên này, khách gõ tên này vẫn được nhận
   percent: 50,
   maxDiscount: 200000, // giảm tối đa (VND) mỗi đơn
   stampsNeeded: 17,
@@ -26,9 +27,15 @@ export const WELCOME_COUPON = {
   amount: 20000, // VND
 } as const;
 
-// Mã hệ thống: Admin không tạo được mã trùng tên
+// Tên cũ HOCHIEU50 -> HANHTRINH50; mã khác giữ nguyên
+function canonicalCode(code: string | undefined) {
+  return code === PASSPORT_COUPON.oldCode ? PASSPORT_COUPON.code : code;
+}
+
+// Mã hệ thống (kể cả tên cũ): Admin không tạo được mã trùng tên
 export function isSystemCode(code: string) {
-  return code === PASSPORT_COUPON.code || code === WELCOME_COUPON.code;
+  const canonical = canonicalCode(code);
+  return canonical === PASSPORT_COUPON.code || canonical === WELCOME_COUPON.code;
 }
 
 // Khách chưa có đơn nào không bị hủy, tức đơn sắp đặt là đơn đầu tiên (đơn đầu bị hủy thì vẫn tính là chưa có)
@@ -42,20 +49,23 @@ export const couponKindLabels: Record<CouponKind, string> = {
   FREE_SHIPPING: "Miễn phí vận chuyển",
 };
 
-// "tet 2027 " -> "TET2027"
+// "tet 2027 " -> "TET2027"; "hochieu50" -> "HANHTRINH50" (tên cũ), nên đơn mới luôn lưu tên mới
 export function normalizeCouponCode(text: string) {
-  return text.replace(/\s+/g, "").toUpperCase();
+  return canonicalCode(text.replace(/\s+/g, "").toUpperCase()) as string;
 }
 
-// Số dấu khách đã đóng (tỉnh đã nhận hàng) và tổng số tỉnh trong hộ chiếu
+// Số dấu khách đã đóng (tỉnh đã nhận hàng) và tổng số tỉnh trong hành trình
 export function passportProgress(products: Product[], orders: Order[], userId: string) {
   const stamps = buildPassport(products, orders, userId);
   return { stamped: stamps.filter((stamp) => stamp.state === "stamped").length, total: stamps.length };
 }
 
-// Các đơn (chưa hủy) đã dùng mã này
+// Các đơn (chưa hủy) đã dùng mã này; đơn cũ lưu HOCHIEU50 cũng tính là đã dùng HANHTRINH50
 export function ordersUsingCode(orders: Order[], code: string) {
-  return orders.filter((order) => order.status !== "CANCELLED" && (order.coupon === code || order.shippingCoupon === code));
+  const target = canonicalCode(code);
+  return orders.filter(
+    (order) => order.status !== "CANCELLED" && (canonicalCode(order.coupon) === target || canonicalCode(order.shippingCoupon) === target)
+  );
 }
 
 // Đơn mà khách này đã dùng mã (nếu có)
@@ -70,9 +80,9 @@ export function describeCoupon(coupon: Pick<Coupon, "kind" | "value" | "maxDisco
   return `Giảm ${coupon.value}%` + (coupon.maxDiscount ? `, tối đa ${formatVND(coupon.maxDiscount)}` : "");
 }
 
-// Một mã khách có thể nhập: mã hệ thống (hộ chiếu, CHAOBAN), hoặc mã của chủ cửa hàng
+// Một mã khách có thể nhập: mã hệ thống (hành trình, CHAOBAN), hoặc mã của chủ cửa hàng
 function findCode(code: string, coupons: Coupon[]): Coupon | undefined {
-  if (code === PASSPORT_COUPON.code) {
+  if (canonicalCode(code) === PASSPORT_COUPON.code) {
     return { code, kind: "PERCENT", value: PASSPORT_COUPON.percent, maxDiscount: PASSPORT_COUPON.maxDiscount, active: true, createdAt: "" };
   }
   if (code === WELCOME_COUPON.code) {
@@ -89,10 +99,11 @@ export function codeProblem(code: string, { user, products, orders, coupons, sub
   if (!coupon) return "Mã giảm giá không đúng.";
   if (!coupon.active) return "Mã này hiện đã ngừng áp dụng.";
   if (!user) return "Vui lòng đăng nhập để dùng mã giảm giá.";
-  if (code === PASSPORT_COUPON.code) {
-    const { stamped, total } = passportProgress(products, orders, user.id);
-    if (stamped < PASSPORT_COUPON.stampsNeeded) {
-      return `Mã này dành cho khách đã đóng đủ ${PASSPORT_COUPON.stampsNeeded} dấu trong Hộ chiếu đặc sản. Bạn đang có ${stamped}/${total} dấu.`;
+  if (canonicalCode(code) === PASSPORT_COUPON.code) {
+    const { stamped } = passportProgress(products, orders, user.id);
+    const needed = PASSPORT_COUPON.stampsNeeded;
+    if (stamped < needed) {
+      return `Bạn mới đi qua ${stamped}/${needed} tỉnh, thành. Đi đủ ${needed} để nhận mã ${PASSPORT_COUPON.code}.`;
     }
   }
   if (code === WELCOME_COUPON.code && !isFirstOrder(orders, user.id)) {
@@ -179,7 +190,7 @@ export function validateCouponForm(
   const code = normalizeCouponCode(values.code);
   if (!code) errors.code = "Vui lòng nhập mã";
   else if (!/^[A-Z0-9]{3,20}$/.test(code)) errors.code = "Mã gồm 3–20 chữ cái không dấu hoặc chữ số";
-  else if (code === PASSPORT_COUPON.code) errors.code = "Mã này dành riêng cho Hộ chiếu đặc sản";
+  else if (code === PASSPORT_COUPON.code) errors.code = "Mã này dành riêng cho Hành trình đặc sản";
   else if (code === WELCOME_COUPON.code) errors.code = "Mã này là mã hệ thống cho đơn đầu tiên, không tạo trùng được";
   else if (existing.some((coupon) => coupon.code === code)) errors.code = "Mã này đã có";
 
