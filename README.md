@@ -345,7 +345,12 @@ print, ask the designer for a vector or a larger file.
 
 ## Credits
 
-Photos: Wikimedia Commons (full list below). Fonts: the whole site is set in Arial (a system font, nothing to download); only the shop name in the logo uses Lora (Google Fonts)
+Photos: Wikimedia Commons (full list below). Fonts: the whole site is set in Arial (a system font, nothing to download); only the shop name in the logo and the italic line of the homepage banner use Lora.
+
+Font Lora (`src/app/fonts`, loaded with `next/font/local`, so the build downloads nothing): the official variable webfonts
+`Lora[wght].woff2` and `Lora-Italic[wght].woff2` of Lora **v3.021** by Cyreal (The Lora Project Authors), unmodified (only the
+file names were changed), from https://github.com/cyrealtype/Lora-Cyrillic/releases/tag/v3.021. Licence: **SIL Open Font License
+1.1**, with Reserved Font Name "Lora"; the licence text is `src/app/fonts/OFL.txt`.
 
 Homepage banner photos (`public/images/banner`): supplied by the shop owner (illustrations; the dishes are not all products sold in the shop).
 
