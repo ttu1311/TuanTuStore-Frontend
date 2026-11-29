@@ -32,7 +32,7 @@
     @apply scroll-pt-header;
   }
 
-  /* Trang Hộp quà có thanh tóm tắt dính ở đáy (dưới lg): nâng nút nhạc, nút Lên đầu trang, thông báo giỏ lên trên thanh
+  /* Trang Hộp quà có thanh tóm tắt dính ở đáy (dưới lg): nâng nút Lên đầu trang và thông báo giỏ lên trên thanh
      (chúng dùng bottom: calc(… + var(--bottom-bar, 0px))) và chừa chỗ cho thanh ở cuối trang. */
   @media (max-width: 1023px) {
     html.has-gift-bar {
