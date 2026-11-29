@@ -51,8 +51,8 @@ Open the address printed in the terminal (usually http://localhost:3000).
 | `npm run typecheck` | TypeScript check |
 | `npm run admin:hash` | asks for an admin password in a hidden prompt and prints `ADMIN_PASSWORD_HASH` and `ADMIN_SESSION_SECRET` |
 
-> `npm run dev` uses the webpack bundler (`next dev --webpack`) because the Turbopack dev server of
-> Next.js 16.3 fails to load `next/font/google` fonts. The production build uses the default (Turbopack).
+> Both `npm run dev` and `npm run build` use Turbopack (the Next.js 16 default). The only web font, Lora, is loaded with
+> `next/font/local` from `src/app/fonts`, so neither the dev server nor the build downloads fonts from Google Fonts.
 
 ## Demo accounts and passwords
 

@@ -4,7 +4,7 @@
   "private": true,
   "description": "TuanTuStore — Front-end cho website cửa hàng bán đặc sản ba miền (Next.js + localStorage, không có backend)",
   "scripts": {
-    "dev": "next dev --webpack",
+    "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",

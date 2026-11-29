@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
-npm run dev         # next dev --webpack (NOT Turbopack: Turbopack dev fails to load next/font/google)
+npm run dev         # next dev (Turbopack; Lora is loaded with next/font/local from src/app/fonts, nothing is downloaded)
 npm run build       # production build (Turbopack)
 npm run start       # run the production build
 npm run lint        # eslint . (eslint-config-next core-web-vitals + typescript)
@@ -40,7 +40,7 @@ Env vars (see `.env.example`, copy to `.env.local`): bank details for the VietQR
 
 - UI text, code comments and error messages are in **Vietnamese**; keep that. Identifiers are English.
 - Styling: Tailwind with colour tokens as CSS variables `--c-*` in `src/app/globals.css` (mapped in `tailwind.config.ts`). The UI's primary colour is a turmeric orange (`--c-primary`); the logo and shop name keep the original wine red (hard-coded in `Logo.tsx`). Keep white text on `primary` at 4.5:1 contrast or better. `text-wrap: pretty` is the body default and `balance` is applied to headings, table cells, labels and buttons so no single word wraps alone; check long Vietnamese strings on mobile widths.
-- Fonts: the whole site is set in **Arial** (system font, nothing to download); `font-sans` and `font-display` in `tailwind.config.ts` are the same Arial stack. Only the logo wordmark and the italic line of the homepage banner use **Lora** (`--font-brand`, loaded in `src/app/layout.tsx`). Headings are written in normal case with weight ≤ 700; only small kicker labels (e.g. "GIÁ TỐT") stay uppercase. Arial is wider than the old display font, so recheck headings and nowrap buttons at 360px.
+- Fonts: the whole site is set in **Arial** (system font, nothing to download); `font-sans` and `font-display` in `tailwind.config.ts` are the same Arial stack. Only the logo wordmark and the italic line of the homepage banner use **Lora** (`--font-brand`, loaded with `next/font/local` in `src/app/layout.tsx` from the woff2 files in `src/app/fonts`, licence `OFL.txt` beside them). Headings are written in normal case with weight ≤ 700; only small kicker labels (e.g. "GIÁ TỐT") stay uppercase. Arial is wider than the old display font, so recheck headings and nowrap buttons at 360px.
 - Path alias `@/*` → `src/*`. Product photos must be files in `public/images`.
 - Charts are hand-written SVG (`src/components/admin/charts/`); there is no chart library.
 
