@@ -16,8 +16,8 @@ const borderClass: Record<Region, string> = { bac: "border-che text-che", trung:
 // Mỗi con dấu nghiêng một chút, như được đóng bằng tay
 const tilts = ["-rotate-6", "rotate-3", "-rotate-2", "rotate-6", "-rotate-3", "rotate-2"];
 
-// "Hộ chiếu đặc sản" trong trang tài khoản: mỗi tỉnh khách đã nhận hàng được đóng một con dấu,
-// trong cuốn hộ chiếu bên dưới. Mọi con số đếm từ đơn hàng thật của khách.
+// "Hành trình đặc sản" trong trang tài khoản: mỗi tỉnh khách đã nhận hàng được đóng một con dấu,
+// trong hành trình bên dưới. Mọi con số đếm từ đơn hàng thật của khách.
 export default function PassportSection({ userId }: { userId: string }) {
   const { products, orders } = useStore();
   const stamps = buildPassport(products, orders, userId);
@@ -33,7 +33,7 @@ export default function PassportSection({ userId }: { userId: string }) {
   );
 
   return (
-    // Tiêu đề "Hộ chiếu đặc sản" là tiêu đề của cả trang (AccountShell), không lặp lại ở đây
+    // Tiêu đề "Hành trình đặc sản" là tiêu đề của cả trang (AccountShell), không lặp lại ở đây
     <div>
       <p className="text-ink-muted">
         Mỗi tỉnh bạn đã nhận được đặc sản (đơn hàng hoàn thành) sẽ được đóng một con dấu. Đóng đủ{" "}
@@ -108,7 +108,7 @@ export default function PassportSection({ userId }: { userId: string }) {
 
       {stamped.length === 0 && stamps.every((stamp) => stamp.state === "none") && (
         <div className="mt-6 rounded-xl border border-dashed border-line px-6 py-8 text-center">
-          <p className="font-semibold text-ink">Hộ chiếu của bạn còn trống</p>
+          <p className="font-semibold text-ink">Hành trình của bạn còn trống</p>
           <p className="mt-1 text-ink-muted">Đặt món đầu tiên, nhận hàng, và con dấu đầu tiên sẽ xuất hiện ở đây.</p>
           <Link href="/hop-qua" className={`${btnBase} ${btnPrimary} mt-4`}>
             Bắt đầu với Hộp quà Ba Miền

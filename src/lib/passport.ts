@@ -1,4 +1,4 @@
-// "Hộ chiếu đặc sản": mỗi tỉnh khách đã nhận hàng được "đóng dấu".
+// "Hành trình đặc sản": mỗi tỉnh khách đã nhận hàng được "đóng dấu".
 // Tính hoàn toàn từ dữ liệu thật: đơn hàng của khách và xuất xứ của sản phẩm.
 import { groupProducts, productProvince } from "@/lib/products";
 import type { Order, Product, Region } from "@/types";
