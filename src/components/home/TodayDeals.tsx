@@ -107,7 +107,6 @@ export default function TodayDeals() {
           <h2 id="deals-title" className="font-display text-3xl/[1.2] font-bold text-ink sm:text-4xl/[1.2]">
             Sản phẩm đang khuyến mãi
           </h2>
-          <p className="mt-2 max-w-[32rem] text-ink-muted">Các món đang bán thấp hơn giá cũ, giảm nhiều nhất xếp trước.</p>
         </div>
         {isReady && (
           <div className="flex items-center gap-4">

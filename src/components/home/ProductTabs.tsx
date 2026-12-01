@@ -72,7 +72,7 @@ export default function ProductTabs() {
         <span className="h-0.5 w-10 rounded-full bg-gold" aria-hidden="true" />
         Tinh hoa ẩm thực Việt
       </p>
-      <SectionHeader id="products-title" title="Tất cả sản phẩm" description="Chọn theo bán chạy hoặc theo miền. Món nào cũng ghi rõ nơi làm ra." />
+      <SectionHeader id="products-title" title="Tất cả sản phẩm" />
 
       {/* Tab: cuộn ngang được trên điện thoại. Vùng cuộn cắt mọi thứ lòi ra ngoài, nên có đệm 8px trên, 12px dưới, 6px hai bên
           (đủ cho vòng focus 5px, nút nhích lên 2px khi rê chuột và bóng của nút đang chọn); margin âm bù lại để vị trí khối không đổi. */}
