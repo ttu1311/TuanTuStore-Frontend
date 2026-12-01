@@ -72,11 +72,6 @@ const config: Config = {
           "0%": { transform: "translateX(-150%)" },
           "50%, 100%": { transform: "translateX(350%)" },
         },
-        // Ba vạch sóng âm trên nút nhạc nền khi đang phát (tắt khi người dùng bật "giảm chuyển động")
-        equalizer: {
-          "0%, 100%": { transform: "scaleY(0.35)" },
-          "50%": { transform: "scaleY(1)" },
-        },
       },
       animation: {
         "fade-up": "fade-up 0.6s ease-out both",
@@ -84,7 +79,6 @@ const config: Config = {
         "pop-in": "pop-in 0.3s ease-out both",
         "dropdown-in": "dropdown-in 0.15s ease-out both",
         "cart-pop": "cart-pop 0.4s ease-out",
-        equalizer: "equalizer 0.9s ease-in-out infinite",
         shimmer: "shimmer 3.6s ease-in-out infinite",
       },
     },
