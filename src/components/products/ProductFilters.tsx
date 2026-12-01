@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import FilterGroup from "@/components/products/FilterGroup";
+import Icon from "@/components/ui/Icon";
 import { btnBase, btnGhost, btnSmall } from "@/components/ui/buttons";
 import { regions as allRegions } from "@/lib/regions";
 import type { Region } from "@/types";
@@ -13,6 +14,9 @@ export const priceRanges = [
   { value: "100-200", label: "100.000₫ – 200.000₫" },
   { value: "over-200", label: "Trên 200.000₫" },
 ];
+
+// Nhóm "Tỉnh / thành" mặc định chỉ hiện ngần này tỉnh đầu; phần còn lại mở bằng nút "Xem thêm"
+const PROVINCE_PREVIEW = 6;
 
 const optionLabel = "flex min-h-11 cursor-pointer items-center gap-3 text-ink";
 const optionInput = "h-5 w-5 shrink-0 cursor-pointer accent-primary";
@@ -44,6 +48,23 @@ export default function ProductFilters({
   // Từ cỡ lg trở lên các bộ lọc luôn mở (xem các class lg: bên dưới).
   const [isOpen, setIsOpen] = useState(false);
   const activeCount = regions.length + provinces.length + (price === "all" ? 0 : 1);
+
+  // Thu gọn / mở danh sách tỉnh: chỉ là giao diện, không ghi lên URL, không lưu localStorage.
+  // Đổi miền (tích, bỏ tích, xóa chip, "Xóa bộ lọc") thì danh sách về thu gọn: so với bộ miền của lần hiển thị trước
+  // và đặt lại ngay trong lúc render (cách React khuyên dùng thay cho useEffect).
+  const regionKey = regions.join(",");
+  const [provincesExpanded, setProvincesExpanded] = useState(false);
+  const [lastRegionKey, setLastRegionKey] = useState(regionKey);
+  if (lastRegionKey !== regionKey) {
+    setLastRegionKey(regionKey);
+    setProvincesExpanded(false);
+  }
+  // Tỉnh đang tích luôn hiện kể cả khi thu gọn; nút chỉ cần khi còn tỉnh chưa tích nằm sau PROVINCE_PREVIEW
+  const isPreview = (index: number, name: string) => index < PROVINCE_PREVIEW || provinces.includes(name);
+  const hiddenCount = provinceOptions.filter((province, index) => !isPreview(index, province.name)).length;
+  const shownProvinces = provincesExpanded
+    ? provinceOptions
+    : provinceOptions.filter((province, index) => isPreview(index, province.name));
 
   return (
     <div>
@@ -85,21 +106,39 @@ export default function ProductFilters({
         </FilterGroup>
 
         <FilterGroup title="Tỉnh / thành">
-          {provinceOptions.map((province) => (
-            <label key={province.name} className={optionLabel}>
-              <input
-                type="checkbox"
-                name="province"
-                value={province.name}
-                checked={provinces.includes(province.name)}
-                onChange={() => onToggleProvince(province.name)}
-                className={optionInput}
+          <div id="province-options" className="space-y-1">
+            {shownProvinces.map((province) => (
+              <label key={province.name} className={optionLabel}>
+                <input
+                  type="checkbox"
+                  name="province"
+                  value={province.name}
+                  checked={provinces.includes(province.name)}
+                  onChange={() => onToggleProvince(province.name)}
+                  className={optionInput}
+                />
+                <span>
+                  {province.name} <span className="text-ink-muted">({province.count})</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          {hiddenCount > 0 && (
+            <button
+              type="button"
+              aria-expanded={provincesExpanded}
+              aria-controls="province-options"
+              onClick={() => setProvincesExpanded(!provincesExpanded)}
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              {provincesExpanded ? "Thu gọn" : `Xem thêm ${hiddenCount} tỉnh`}
+              <Icon
+                name="chevron-down"
+                size={16}
+                className={`transition-transform duration-200 motion-reduce:transition-none ${provincesExpanded ? "rotate-180" : ""}`}
               />
-              <span>
-                {province.name} <span className="text-ink-muted">({province.count})</span>
-              </span>
-            </label>
-          ))}
+            </button>
+          )}
         </FilterGroup>
 
         <FilterGroup title="Khoảng giá">
