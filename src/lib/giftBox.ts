@@ -1,4 +1,4 @@
-// "Hộp quà Ba Miền": hỏi dịp và ngân sách, rồi ghép sẵn MỖI MIỀN MỘT MÓN hợp nhất.
+// "Hộp quà Ba Miền": hỏi dịp và ngân sách, rồi ghép sẵn MỖI MIỀN MỘT MÓN hợp nhất, chỉ trong các món khớp đủ lựa chọn.
 // Hàm thuần (không React, không localStorage) để dễ kiểm tra. Dữ liệu lấy từ sản phẩm thật:
 // dịp tặng (Product.occasions), giá (Product.price), miền (Product.region), còn hàng (Product.stock).
 import { occasions } from "@/data/occasions";
@@ -50,42 +50,66 @@ export function matchCriteria(product: Product, criteria: BoxCriteria) {
   return {
     occasion,
     budget,
-    count: Number(occasion) + Number(budget),
     exact: (!occasionActive || occasion) && (!budgetActive || budget),
   };
 }
 
-export type SlotPick = { product: Product; occasion: boolean; budget: boolean; exact: boolean };
+// Các món CÒN HÀNG của một miền mà khách được gợi ý: khớp ĐỦ mọi tiêu chí đã chọn (matchCriteria(...).exact).
+// Chưa chọn tiêu chí nào thì là mọi món còn hàng của miền. Xếp theo tên để danh sách ổn định.
+export function eligibleProducts(products: Product[], region: Region, criteria: BoxCriteria) {
+  return products
+    .filter((product) => product.region === region && product.stock > 0 && matchCriteria(product, criteria).exact)
+    .sort((a, b) => a.name.localeCompare(b.name, "vi"));
+}
 
-// Mỗi miền một món hợp nhất, trong số món CÒN HÀNG của miền đó. Xếp hạng: khớp nhiều tiêu chí trước;
-// bằng nhau thì món bán chạy (mua × 5 + lượt xem), rồi theo tên.
-// Không món nào khớp thì vẫn chọn món tốt nhất của miền (ô không bao giờ để trống khi miền còn hàng),
-// và `exact: false` để giao diện nói rõ đó là món gần nhất.
+// Mỗi miền một món hợp nhất, CHỈ trong các món khớp đủ tiêu chí (eligibleProducts). Xếp hạng: món bán chạy
+// (mua × 5 + lượt xem), rồi theo tên. Miền không có món nào khớp đủ thì ô để TRỐNG (null), không lấy món ngoài khung;
+// giao diện giải thích bằng emptySlotMessage.
 export function suggestBox(
   products: Product[],
   criteria: BoxCriteria,
   sold: Map<string, number>,
   views: Record<string, number>
-): Record<Region, SlotPick | null> {
-  const slots = {} as Record<Region, SlotPick | null>;
+): Record<Region, Product | null> {
+  const score = (product: Product) => (sold.get(product.id) ?? 0) * 5 + (views[product.id] ?? 0);
+  const slots = {} as Record<Region, Product | null>;
   for (const region of regionKeys) {
-    const ranked = products
-      .filter((product) => product.region === region && product.stock > 0)
-      .map((product) => ({
-        product,
-        match: matchCriteria(product, criteria),
-        score: (sold.get(product.id) ?? 0) * 5 + (views[product.id] ?? 0),
-      }))
-      .sort(
-        (a, b) =>
-          b.match.count - a.match.count ||
-          b.score - a.score ||
-          a.product.name.localeCompare(b.product.name, "vi")
-      );
-    const best = ranked[0];
-    slots[region] = best
-      ? { product: best.product, occasion: best.match.occasion, budget: best.match.budget, exact: best.match.exact }
-      : null;
+    // eligibleProducts đã xếp theo tên, sort ổn định nên bằng điểm thì giữ thứ tự tên
+    const ranked = eligibleProducts(products, region, criteria).sort((a, b) => score(b) - score(a));
+    slots[region] = ranked[0] ?? null;
   }
   return slots;
+}
+
+// Bốc ngẫu nhiên một món trong `candidates`. Có từ 2 món trở lên thì tránh bốc lại đúng món `currentId` đang nằm trong ô.
+// Không có món nào thì trả về null. `random` cho phép truyền hàm khác khi cần kiểm tra.
+export function randomPick(candidates: Product[], currentId: string | null, random: () => number = Math.random) {
+  const pool = candidates.length > 1 ? candidates.filter((product) => product.id !== currentId) : candidates;
+  return pool[Math.floor(random() * pool.length)] ?? null;
+}
+
+const budgetPhrases: Record<Exclude<BudgetId, typeof ANY>, string> = {
+  "duoi-100": "dưới 100.000₫",
+  "100-200": "từ 100.000₫ đến 200.000₫",
+  "tren-200": "trên 200.000₫",
+};
+
+// Câu giải thích khi một miền không có món nào khớp đủ tiêu chí, ví dụ:
+// "Miền Trung chưa có món dưới 100.000₫ hợp dịp “Quà Tết”. Thử đổi ngân sách hoặc dịp tặng."
+export function emptySlotMessage(regionLabel: string, criteria: BoxCriteria) {
+  const budget = criteria.budget === ANY ? null : budgetPhrases[criteria.budget];
+  const occasion = criteria.occasion === ANY ? null : occasions.find((item) => item.id === criteria.occasion)?.label;
+  const what = [budget, occasion && `hợp dịp “${occasion}”`].filter(Boolean).join(" ");
+  const change = budget && occasion ? "ngân sách hoặc dịp tặng" : budget ? "ngân sách" : "dịp tặng";
+  return `${regionLabel} chưa có món ${what}. Thử đổi ${change}.`;
+}
+
+// Khách tự chọn món ngoài khung (vẫn được phép): ghi rõ món đó lệch tiêu chí nào. Khớp đủ thì trả về null.
+export function offCriteriaNote(product: Product, criteria: BoxCriteria) {
+  const match = matchCriteria(product, criteria);
+  const notes = [
+    criteria.budget !== ANY && !match.budget ? "Ngoài ngân sách" : null,
+    criteria.occasion !== ANY && !match.occasion ? "Không thuộc dịp này" : null,
+  ].filter(Boolean);
+  return notes.length > 0 ? notes.join(" · ") : null;
 }

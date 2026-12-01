@@ -11,7 +11,17 @@ import { btnBase, btnPrimary, btnSecondary, btnSmall } from "@/components/ui/but
 import { useStore } from "@/context/StoreContext";
 import { occasions } from "@/data/occasions";
 import { formatVND } from "@/lib/format";
-import { ANY, activeCriteria, budgets, matchCriteria, suggestBox, type BoxCriteria } from "@/lib/giftBox";
+import {
+  ANY,
+  activeCriteria,
+  budgets,
+  eligibleProducts,
+  emptySlotMessage,
+  offCriteriaNote,
+  randomPick,
+  suggestBox,
+  type BoxCriteria,
+} from "@/lib/giftBox";
 import { regionKeys, regions } from "@/lib/regions";
 import { soldCounts } from "@/lib/reviews";
 import type { Product, Region } from "@/types";
@@ -19,6 +29,8 @@ import type { Product, Region } from "@/types";
 // Lựa chọn của khách cho từng miền: null = chưa đụng tới (theo món tự ghép nếu đang bật), EMPTY = khách đã bỏ món khỏi ô
 type Choice = Record<Region, string | null>;
 const noChoice: Choice = { bac: null, trung: null, nam: null };
+// Miền nào đang mở "Xem tất cả món" (khi có tiêu chí, mặc định chỉ hiện món hợp lựa chọn)
+const noShowAll: Record<Region, boolean> = { bac: false, trung: false, nam: false };
 const EMPTY = "";
 
 const chipBase = "inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-medium transition-colors duration-200";
@@ -40,18 +52,26 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
   const [chosen, setChosen] = useState<Choice>(noChoice);
   // Có dùng món tự ghép (suggestBox) để điền các ô chưa chọn không. Chỉ khi khách yêu cầu: xem chú thích đầu file.
   const [autoFill, setAutoFill] = useState(activeCriteria(initial) > 0);
+  const [showAll, setShowAll] = useState(noShowAll);
 
   if (!isReady) return <LoadingState text="Đang tải đặc sản…" />;
 
   // Món ghép sẵn theo dịp + ngân sách; đổi dịp hay ngân sách thì ghép lại từ đầu (bỏ các lựa chọn tay)
   const auto = suggestBox(products, criteria, soldCounts(orders), productViews);
   const activeCount = activeCriteria(criteria);
+  // Món khớp đủ dịp + ngân sách của từng miền (chưa chọn tiêu chí thì là mọi món còn hàng)
+  const eligible = Object.fromEntries(
+    regionKeys.map((key) => [key, eligibleProducts(products, key, criteria)])
+  ) as Record<Region, Product[]>;
   const picks = regionKeys.map((key) => {
-    const id = chosen[key] === EMPTY ? null : (chosen[key] ?? (autoFill ? (auto[key]?.product.id ?? null) : null));
+    const id = chosen[key] === EMPTY ? null : (chosen[key] ?? (autoFill ? (auto[key]?.id ?? null) : null));
     return { region: key, product: byRegion[key].find((p) => p.id === id) };
   });
   const count = picks.filter((pick) => pick.product).length;
   const complete = count === picks.length;
+  // Miền không có món nào khớp đủ tiêu chí: ô được để trống, hộp vẫn thêm vào giỏ được với các ô đã có món
+  const noMatch = (region: Region) => activeCount > 0 && eligible[region].length === 0;
+  const canAdd = count > 0 && picks.every((pick) => pick.product || noMatch(pick.region));
   const total = picks.reduce((sum, pick) => sum + (pick.product?.price ?? 0), 0);
 
   // Chọn một dịp / ngân sách cụ thể thì ghép lại từ đầu (bỏ các lựa chọn tay). Chọn lại "bất kỳ" thì KHÔNG xóa món khách đã
@@ -62,6 +82,7 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
     setCriteria(next);
     setAutoFill(activeCriteria(next) > 0);
     setChosen(specific ? noChoice : (Object.fromEntries(regionKeys.map((key) => [key, chosen[key] === EMPTY ? null : chosen[key]])) as Choice));
+    setShowAll(noShowAll);
   }
 
   function choose(region: Region, productId: string) {
@@ -79,11 +100,16 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
     document.getElementById(id)?.scrollIntoView({ block: "start" });
   }
 
-  // "Gợi ý ngẫu nhiên": mỗi miền một món bất kỳ
+  // "Gợi ý ngẫu nhiên": có dịp / ngân sách thì chỉ bốc trong các món khớp đủ (cố tránh món đang nằm trong ô);
+  // chưa chọn tiêu chí nào thì mỗi miền một món còn hàng bất kỳ như cũ
   function surprise() {
     setAutoFill(true);
-    const random = (items: Product[]) => items[Math.floor(Math.random() * items.length)]?.id ?? null;
-    setChosen({ bac: random(byRegion.bac), trung: random(byRegion.trung), nam: random(byRegion.nam) });
+    const next = {} as Choice;
+    for (const { region, product } of picks) {
+      const pick = activeCount > 0 ? randomPick(eligible[region], product?.id ?? null) : randomPick(byRegion[region], null);
+      next[region] = pick?.id ?? null;
+    }
+    setChosen(next);
   }
 
   // Thêm cả hộp rồi chuyển thẳng sang giỏ hàng (các món được tick sẵn)
@@ -92,14 +118,19 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
     if (addManyToCart(ids, "Đã thêm Hộp quà Ba Miền vào giỏ hàng")) router.push("/gio-hang");
   }
 
-  // Lý do ghi dưới tên miền khi ô đang dùng món ghép sẵn (không còn đúng nếu khách đã đổi món)
-  function reasonFor(region: Region) {
-    const slot = auto[region];
-    if (!autoFill || chosen[region] !== null || !slot) return null;
-    if (!slot.exact) return "Chưa có món miền này khớp đủ lựa chọn của bạn, đây là món gần nhất";
-    return ["Đúng dịp", "Đúng ngân sách"]
-      .filter((_, index) => (index === 0 ? criteria.occasion !== ANY : criteria.budget !== ANY))
-      .join(" · ");
+  // Dòng ghi dưới tên miền (chỉ khi có tiêu chí): món trong ô hợp lựa chọn, món khách tự chọn ngoài khung,
+  // hoặc vì sao ô trống. `warn` = câu cần khách để ý (màu vàng đất thay cho màu chè).
+  function reasonFor(region: Region, product: Product | undefined) {
+    if (activeCount === 0) return null;
+    if (product) {
+      const note = offCriteriaNote(product, criteria);
+      if (note) return { text: note, warn: true };
+      const text = ["Đúng dịp", "Đúng ngân sách"]
+        .filter((_, index) => (index === 0 ? criteria.occasion !== ANY : criteria.budget !== ANY))
+        .join(" · ");
+      return { text, warn: false };
+    }
+    return noMatch(region) ? { text: emptySlotMessage(regions[region].label, criteria), warn: true } : null;
   }
 
   return (
@@ -152,11 +183,27 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
                 </li>
               ))}
             </ul>
+            {/* Ô trống vì miền đó không có món khớp đủ lựa chọn */}
+            {picks.some((pick) => !pick.product && noMatch(pick.region)) && (
+              <ul className="mt-3 space-y-1 text-xs text-gold-ink">
+                {picks
+                  .filter((pick) => !pick.product && noMatch(pick.region))
+                  .map((pick) => (
+                    <li key={pick.region}>{emptySlotMessage(regions[pick.region].label, criteria)}</li>
+                  ))}
+              </ul>
+            )}
 
             <dl className="mt-4 space-y-2 border-t border-line pt-4">
               {picks.map(({ region, product }) => (
                 <div key={region} className="flex justify-between gap-3 text-sm">
-                  <dt className={`min-w-0 break-words ${product ? "text-ink" : "text-ink-muted"}`}>{product?.name ?? `Chưa có món ${regions[region].label}`}</dt>
+                  <dt className={`min-w-0 break-words ${product ? "text-ink" : "text-ink-muted"}`}>
+                    {product?.name ?? `Chưa có món ${regions[region].label}`}
+                    {/* Món khách tự chọn ngoài dịp / ngân sách: vẫn được, nhưng ghi rõ */}
+                    {product && activeCount > 0 && offCriteriaNote(product, criteria) && (
+                      <span className="mt-0.5 block text-xs font-medium text-gold-ink">{offCriteriaNote(product, criteria)}</span>
+                    )}
+                  </dt>
                   <dd className="shrink-0 text-ink-muted">{product ? formatVND(product.price) : "—"}</dd>
                 </div>
               ))}
@@ -174,11 +221,11 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
             <button
               type="button"
               onClick={addBox}
-              disabled={!complete}
+              disabled={!canAdd}
               className={`${btnBase} ${btnPrimary} mt-5 w-full !whitespace-normal py-3 text-center !leading-snug disabled:opacity-60`}
             >
               <Icon name="bag" size={18} className="shrink-0" />
-              {complete ? "Thêm hộp quà vào giỏ" : `Chọn thêm ${picks.length - count} món`}
+              {complete ? "Thêm hộp quà vào giỏ" : canAdd ? `Thêm hộp quà (${count} món) vào giỏ` : `Chọn thêm ${picks.length - count} món`}
             </button>
             <p className="mt-4 text-sm text-ink-muted">
               Ở bước thanh toán, tích <span className="font-medium text-ink">“Gói quà và kèm thiệp”</span> để ba món được gói
@@ -231,67 +278,95 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
         </div>
 
         <div className="space-y-10">
-          {picks.map(({ region, product: picked }) => (
-            <fieldset key={region} id={`gift-${region}`} className="m-0 min-w-0 scroll-mt-14 border-0 p-0 lg:scroll-mt-0">
-              <legend className="mb-1 flex items-center gap-2 font-display text-2xl font-semibold text-ink">
-                {regions[region].label}
-              </legend>
-              {/* Vì sao món này được ghép sẵn (chỉ khi khách chưa đổi món) */}
-              <p className="mb-4 min-h-5 text-sm font-medium text-che">{reasonFor(region)}</p>
-              {byRegion[region].length === 0 ? (
-                <p className="text-ink-muted">Miền này hiện chưa có sản phẩm.</p>
-              ) : (
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                  {byRegion[region].map((product) => {
-                    const isPicked = product.id === picked?.id;
-                    return (
-                      // Mỗi lựa chọn là một radio (bàn phím: Tab vào nhóm, phím mũi tên để đổi món)
-                      <label
-                        key={product.id}
-                        className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 bg-white transition-colors duration-200 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-primary-soft ${
-                          isPicked ? "border-primary" : "border-line hover:border-ink-muted"
-                        }`}
+          {picks.map(({ region, product: picked }) => {
+            const reason = reasonFor(region, picked);
+            const eligibleIds = new Set(eligible[region].map((product) => product.id));
+            // Có tiêu chí thì mặc định chỉ hiện món hợp lựa chọn (cộng món đang nằm trong ô, để khách không "mất" món của mình)
+            const filtered = activeCount > 0 && !showAll[region];
+            const list = filtered
+              ? byRegion[region].filter((product) => eligibleIds.has(product.id) || product.id === picked?.id)
+              : byRegion[region];
+            const canExpand = activeCount > 0 && eligible[region].length < byRegion[region].length;
+            return (
+              <fieldset key={region} id={`gift-${region}`} className="m-0 min-w-0 scroll-mt-14 border-0 p-0 lg:scroll-mt-0">
+                <legend className="mb-1 flex items-center gap-2 font-display text-2xl font-semibold text-ink">
+                  {regions[region].label}
+                </legend>
+                {/* Món trong ô có hợp dịp / ngân sách không, hoặc vì sao ô trống */}
+                <p className={`mb-4 min-h-5 text-sm font-medium ${reason?.warn ? "text-gold-ink" : "text-che"}`}>{reason?.text}</p>
+                {byRegion[region].length === 0 ? (
+                  <p className="text-ink-muted">Miền này hiện chưa có sản phẩm.</p>
+                ) : (
+                  <>
+                    <div id={`gift-list-${region}`} className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                      {list.map((product) => {
+                        const isPicked = product.id === picked?.id;
+                        return (
+                          // Mỗi lựa chọn là một radio (bàn phím: Tab vào nhóm, phím mũi tên để đổi món)
+                          <label
+                            key={product.id}
+                            className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 bg-white transition-colors duration-200 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-primary-soft ${
+                              isPicked ? "border-primary" : "border-line hover:border-ink-muted"
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name={`gift-${region}`}
+                              value={product.id}
+                              checked={isPicked}
+                              onChange={() => choose(region, product.id)}
+                              className="sr-only"
+                            />
+                            <Image
+                              src={product.image}
+                              alt=""
+                              width={320}
+                              height={320}
+                              sizes="(min-width: 640px) 200px, 45vw"
+                              className="block aspect-square h-auto w-full object-cover"
+                            />
+                            {isPicked && (
+                              <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-white">
+                                <Icon name="check" size={16} />
+                              </span>
+                            )}
+                            {/* Món hợp với dịp và ngân sách đã chọn */}
+                            {activeCount > 0 && eligibleIds.has(product.id) && (
+                              <span className="absolute left-2 top-2 rounded-full bg-che-soft px-2.5 py-1 text-xs font-semibold text-che">
+                                Hợp lựa chọn
+                              </span>
+                            )}
+                            <span className="block p-3">
+                              <span className="block text-balance font-semibold leading-snug text-ink">{product.name}</span>
+                              <span className="mt-0.5 block text-balance text-sm text-ink-muted">
+                                {formatVND(product.price)} · {product.pack}
+                              </span>
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    {canExpand && (
+                      <button
+                        type="button"
+                        aria-expanded={showAll[region]}
+                        aria-controls={`gift-list-${region}`}
+                        onClick={() => setShowAll({ ...showAll, [region]: !showAll[region] })}
+                        className={`${list.length > 0 ? "mt-3" : ""} inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline`}
                       >
-                        <input
-                          type="radio"
-                          name={`gift-${region}`}
-                          value={product.id}
-                          checked={isPicked}
-                          onChange={() => choose(region, product.id)}
-                          className="sr-only"
+                        {showAll[region] ? "Chỉ xem món hợp lựa chọn" : `Xem tất cả món miền này (${byRegion[region].length})`}
+                        <Icon
+                          name="chevron-down"
+                          size={16}
+                          className={`transition-transform duration-200 motion-reduce:transition-none ${showAll[region] ? "rotate-180" : ""}`}
                         />
-                        <Image
-                          src={product.image}
-                          alt=""
-                          width={320}
-                          height={320}
-                          sizes="(min-width: 640px) 200px, 45vw"
-                          className="block aspect-square h-auto w-full object-cover"
-                        />
-                        {isPicked && (
-                          <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-white">
-                            <Icon name="check" size={16} />
-                          </span>
-                        )}
-                        {/* Món hợp với dịp và ngân sách đã chọn */}
-                        {activeCount > 0 && matchCriteria(product, criteria).exact && (
-                          <span className="absolute left-2 top-2 rounded-full bg-che-soft px-2.5 py-1 text-xs font-semibold text-che">
-                            Hợp lựa chọn
-                          </span>
-                        )}
-                        <span className="block p-3">
-                          <span className="block text-balance font-semibold leading-snug text-ink">{product.name}</span>
-                          <span className="mt-0.5 block text-balance text-sm text-ink-muted">
-                            {formatVND(product.price)} · {product.pack}
-                          </span>
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
-            </fieldset>
-          ))}
+                      </button>
+                    )}
+                  </>
+                )}
+              </fieldset>
+            );
+          })}
         </div>
       </ContentSidebar>
       <GiftBottomBar count={count} size={picks.length} total={total} onOpen={() => scrollToId("gift-box-panel")} />
