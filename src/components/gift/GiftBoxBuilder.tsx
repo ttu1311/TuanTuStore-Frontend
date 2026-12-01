@@ -17,6 +17,8 @@ import {
   budgets,
   eligibleProducts,
   emptySlotMessage,
+  hasAnyMatch,
+  noMatchAnywhereMessage,
   offCriteriaNote,
   randomPick,
   suggestBox,
@@ -72,6 +74,14 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
   // Miền không có món nào khớp đủ tiêu chí: ô được để trống, hộp vẫn thêm vào giỏ được với các ô đã có món
   const noMatch = (region: Region) => activeCount > 0 && eligible[region].length === 0;
   const canAdd = count > 0 && picks.every((pick) => pick.product || noMatch(pick.region));
+  // Cả ba miền đều không có món khớp (ví dụ mở thẳng URL có tổ hợp trống): khung hộp gộp lại thành một câu
+  const allEmpty = activeCount > 0 && regionKeys.every(noMatch);
+  // Nút dịp / ngân sách nào, nếu chọn, sẽ cho hộp trống cả ba miền thì khóa trước; trả về câu giải thích (title) hoặc null
+  function unavailableReason(patch: Partial<BoxCriteria>) {
+    const next = { ...criteria, ...patch };
+    if (Object.values(patch).every((value) => value === ANY) || hasAnyMatch(products, next)) return null;
+    return noMatchAnywhereMessage(next);
+  }
   const total = picks.reduce((sum, pick) => sum + (pick.product?.price ?? 0), 0);
 
   // Chọn một dịp / ngân sách cụ thể thì ghép lại từ đầu (bỏ các lựa chọn tay). Chọn lại "bất kỳ" thì KHÔNG xóa món khách đã
@@ -183,8 +193,24 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
                 </li>
               ))}
             </ul>
-            {/* Ô trống vì miền đó không có món khớp đủ lựa chọn */}
-            {picks.some((pick) => !pick.product && noMatch(pick.region)) && (
+            {/* Ô trống vì miền đó không có món khớp đủ lựa chọn; trống cả ba miền thì một câu chung và nút bỏ tiêu chí */}
+            {allEmpty ? (
+              <div className="mt-3 rounded-lg bg-gold-soft p-3 text-sm text-gold-ink">
+                <p>{noMatchAnywhereMessage(criteria, true)}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {criteria.budget !== ANY && (
+                    <button type="button" onClick={() => changeCriteria({ budget: ANY })} className={`${btnBase} ${btnSecondary} ${btnSmall}`}>
+                      Bỏ ngân sách
+                    </button>
+                  )}
+                  {criteria.occasion !== ANY && (
+                    <button type="button" onClick={() => changeCriteria({ occasion: ANY })} className={`${btnBase} ${btnSecondary} ${btnSmall}`}>
+                      Bỏ dịp tặng
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : picks.some((pick) => !pick.product && noMatch(pick.region)) && (
               <ul className="mt-3 space-y-1 text-xs text-gold-ink">
                 {picks
                   .filter((pick) => !pick.product && noMatch(pick.region))
@@ -225,7 +251,13 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
               className={`${btnBase} ${btnPrimary} mt-5 w-full !whitespace-normal py-3 text-center !leading-snug disabled:opacity-60`}
             >
               <Icon name="bag" size={18} className="shrink-0" />
-              {complete ? "Thêm hộp quà vào giỏ" : canAdd ? `Thêm hộp quà (${count} món) vào giỏ` : `Chọn thêm ${picks.length - count} món`}
+              {complete
+                ? "Thêm hộp quà vào giỏ"
+                : canAdd
+                  ? `Thêm hộp quà (${count} món) vào giỏ`
+                  : allEmpty
+                    ? "Chưa có món phù hợp"
+                    : `Chọn thêm ${picks.length - count} món`}
             </button>
             <p className="mt-4 text-sm text-ink-muted">
               Ở bước thanh toán, tích <span className="font-medium text-ink">“Gói quà và kèm thiệp”</span> để ba món được gói
@@ -244,28 +276,24 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
           </p>
           <div role="group" aria-label="Dịp tặng" className="mt-4 flex flex-wrap gap-2">
             {[...occasions.map((o) => ({ id: o.id, label: o.label })), { id: ANY, label: "Dịp nào cũng được" }].map((item) => (
-              <button
+              <CriteriaChip
                 key={item.id}
-                type="button"
-                aria-pressed={criteria.occasion === item.id}
+                label={item.label}
+                pressed={criteria.occasion === item.id}
+                unavailable={unavailableReason({ occasion: item.id })}
                 onClick={() => changeCriteria({ occasion: item.id })}
-                className={`${chipBase} ${criteria.occasion === item.id ? "border-primary bg-primary-soft text-primary" : "border-line bg-white text-ink hover:border-primary"}`}
-              >
-                {item.label}
-              </button>
+              />
             ))}
           </div>
           <div role="group" aria-label="Ngân sách cho mỗi món" className="mt-2 flex flex-wrap gap-2">
             {budgets.map((item) => (
-              <button
+              <CriteriaChip
                 key={item.id}
-                type="button"
-                aria-pressed={criteria.budget === item.id}
+                label={item.id === ANY ? "Ngân sách không giới hạn" : item.label}
+                pressed={criteria.budget === item.id}
+                unavailable={unavailableReason({ budget: item.id })}
                 onClick={() => changeCriteria({ budget: item.id })}
-                className={`${chipBase} ${criteria.budget === item.id ? "border-primary bg-primary-soft text-primary" : "border-line bg-white text-ink hover:border-primary"}`}
-              >
-                {item.id === ANY ? "Ngân sách không giới hạn" : item.label}
-              </button>
+              />
             ))}
           </div>
         </section>
@@ -371,6 +399,30 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
       </ContentSidebar>
       <GiftBottomBar count={count} size={picks.length} total={total} onOpen={() => scrollToId("gift-box-panel")} />
     </>
+  );
+}
+
+// Một nút dịp / ngân sách. `unavailable` = câu giải thích khi chọn nút này sẽ cho hộp trống cả ba miền:
+// nút bị khóa, nhạt đi (viền đứt, chữ phụ) và ghi nhỏ "Chưa có món". Nút đang chọn (mở thẳng URL) vẫn giữ màu đã chọn.
+function CriteriaChip({ label, pressed, unavailable, onClick }: { label: string; pressed: boolean; unavailable: string | null; onClick: () => void }) {
+  const look = pressed
+    ? "border-primary bg-primary-soft text-primary"
+    : unavailable
+      ? "cursor-not-allowed border-dashed border-line bg-surface text-ink-muted"
+      : "border-line bg-white text-ink hover:border-primary";
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      disabled={unavailable !== null}
+      aria-disabled={unavailable !== null || undefined}
+      title={unavailable ?? undefined}
+      onClick={onClick}
+      className={`${chipBase} ${look} ${unavailable && pressed ? "border-dashed" : ""}`}
+    >
+      {label}
+      {unavailable && <span className="ml-1.5 text-xs font-normal">· Chưa có món</span>}
+    </button>
   );
 }
 

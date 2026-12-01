@@ -94,14 +94,35 @@ const budgetPhrases: Record<Exclude<BudgetId, typeof ANY>, string> = {
   "tren-200": "trên 200.000₫",
 };
 
+// "dưới 100.000₫ hợp dịp “Quà Tết”" và gợi ý đổi tiêu chí nào ("ngân sách hoặc dịp tặng"), dùng cho các câu giải thích
+function describeCriteria(criteria: BoxCriteria) {
+  const budget = criteria.budget === ANY ? null : budgetPhrases[criteria.budget];
+  const occasion = criteria.occasion === ANY ? null : occasions.find((item) => item.id === criteria.occasion)?.label;
+  return {
+    what: [budget, occasion && `hợp dịp “${occasion}”`].filter(Boolean).join(" "),
+    change: budget && occasion ? "ngân sách hoặc dịp tặng" : budget ? "ngân sách" : "dịp tặng",
+  };
+}
+
 // Câu giải thích khi một miền không có món nào khớp đủ tiêu chí, ví dụ:
 // "Miền Trung chưa có món dưới 100.000₫ hợp dịp “Quà Tết”. Thử đổi ngân sách hoặc dịp tặng."
 export function emptySlotMessage(regionLabel: string, criteria: BoxCriteria) {
-  const budget = criteria.budget === ANY ? null : budgetPhrases[criteria.budget];
-  const occasion = criteria.occasion === ANY ? null : occasions.find((item) => item.id === criteria.occasion)?.label;
-  const what = [budget, occasion && `hợp dịp “${occasion}”`].filter(Boolean).join(" ");
-  const change = budget && occasion ? "ngân sách hoặc dịp tặng" : budget ? "ngân sách" : "dịp tặng";
+  const { what, change } = describeCriteria(criteria);
   return `${regionLabel} chưa có món ${what}. Thử đổi ${change}.`;
+}
+
+// Có ít nhất một miền có món còn hàng khớp đủ tiêu chí không. Dùng để khóa trước các nút dịp / ngân sách
+// dẫn tới hộp trống cả ba miền.
+export function hasAnyMatch(products: Product[], criteria: BoxCriteria) {
+  return regionKeys.some((region) => eligibleProducts(products, region, criteria).length > 0);
+}
+
+// Khi cả ba miền đều không có món khớp: "Chưa có món trên 200.000₫ hợp dịp “Ăn vặt, nhâm nhi” ở cả ba miền"
+// (không dấu chấm, dùng làm title của nút bị khóa); `withHint` thêm câu gợi ý đổi tiêu chí.
+export function noMatchAnywhereMessage(criteria: BoxCriteria, withHint = false) {
+  const { what, change } = describeCriteria(criteria);
+  const sentence = `Chưa có món ${what} ở cả ba miền`;
+  return withHint ? `${sentence}. Thử đổi ${change}.` : sentence;
 }
 
 // Khách tự chọn món ngoài khung (vẫn được phép): ghi rõ món đó lệch tiêu chí nào. Khớp đủ thì trả về null.
