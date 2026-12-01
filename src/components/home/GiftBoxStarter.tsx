@@ -4,21 +4,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Icon from "@/components/ui/Icon";
+import { useStore } from "@/context/StoreContext";
 import { occasions } from "@/data/occasions";
-import { ANY, budgets, type BudgetId } from "@/lib/giftBox";
+import { ANY, budgets, unavailableReason, type BoxCriteria, type BudgetId } from "@/lib/giftBox";
 
 const steps = [
   { title: "Bạn mua quà cho ai, dịp nào?", short: "Dịp" },
   { title: "Ngân sách cho mỗi món?", short: "Ngân sách" },
 ] as const;
 
-const optionStyle =
-  "flex min-h-[5.5rem] w-full flex-col items-start justify-center gap-1 rounded-xl border bg-white p-4 text-left transition-all duration-200 hover:-translate-y-1 hover:border-primary hover:bg-primary-soft hover:shadow-card";
+const optionBase = "flex min-h-[5.5rem] w-full flex-col items-start justify-center gap-1 rounded-xl border p-4 text-left transition-all duration-200";
+const optionHover = "hover:-translate-y-1 hover:border-primary hover:bg-primary-soft hover:shadow-card";
+const noCriteria: BoxCriteria = { occasion: ANY, budget: ANY };
 
 // "Ghép hộp quà ba miền" ở trang chủ: 2 câu hỏi (dịp, ngân sách) rồi chuyển sang /hop-qua với hộp đã ghép sẵn
 // (mỗi miền một món hợp nhất, khách đổi từng ô được). Toàn bộ phần chọn món nằm ở trang Hộp quà.
 export default function GiftBoxStarter() {
   const router = useRouter();
+  const { isReady, products } = useStore();
   const [step, setStep] = useState(0);
   const [occasion, setOccasion] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -33,6 +36,19 @@ export default function GiftBoxStarter() {
     touched.current = true;
     setOccasion(id);
     setStep(1);
+  }
+
+  // Cùng quy tắc với /hop-qua: lựa chọn nào làm hộp trống cả ba miền thì khóa (câu giải thích hoặc null).
+  // Trước khi dữ liệu tải xong (isReady === false) danh sách sản phẩm còn rỗng, nên chưa khóa gì.
+  function lockReason(patch: Partial<BoxCriteria>) {
+    return isReady ? unavailableReason(products, { ...noCriteria, occasion: occasion ?? ANY }, patch) : null;
+  }
+
+  // Dịp đang chọn trở thành không còn món nào (ví dụ kho đổi ở tab khác): bỏ chọn và quay về câu hỏi dịp.
+  // Đặt lại ngay trong lúc render (có điều kiện nên không lặp), theo cách React khuyên dùng thay cho useEffect.
+  if (occasion !== null && occasion !== ANY && lockReason({ occasion })) {
+    setOccasion(null);
+    setStep(0);
   }
 
   function chooseBudget(budget: BudgetId) {
@@ -88,25 +104,21 @@ export default function GiftBoxStarter() {
 
         {step === 0 && (
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {occasions.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => chooseOccasion(item.id)}
-                className={`${optionStyle} ${occasion === item.id ? "border-primary bg-primary-soft" : "border-line"}`}
-              >
-                <span className="font-semibold text-ink">{item.label}</span>
-                <span className="text-sm text-ink-muted">{item.description}</span>
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => chooseOccasion(ANY)}
-              className={`${optionStyle} ${occasion === ANY ? "border-primary bg-primary-soft" : "border-line"}`}
-            >
-              <span className="font-semibold text-ink">Chưa nghĩ ra</span>
-              <span className="text-sm text-ink-muted">Gợi ý giúp mình</span>
-            </button>
+            {occasions.map((item) => {
+              // Bước 1 chưa có ngân sách nên chỉ khóa dịp không còn món nào
+              const locked = lockReason({ occasion: item.id });
+              return (
+                <OptionCard
+                  key={item.id}
+                  label={item.label}
+                  hint={item.description}
+                  selected={occasion === item.id}
+                  unavailable={locked}
+                  onClick={() => chooseOccasion(item.id)}
+                />
+              );
+            })}
+            <OptionCard label="Chưa nghĩ ra" hint="Gợi ý giúp mình" selected={occasion === ANY} unavailable={null} onClick={() => chooseOccasion(ANY)} />
           </div>
         )}
 
@@ -114,10 +126,14 @@ export default function GiftBoxStarter() {
           <>
             <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {budgets.map((item) => (
-                <button key={item.id} type="button" onClick={() => chooseBudget(item.id)} className={`${optionStyle} border-line`}>
-                  <span className="font-semibold text-ink">{item.label}</span>
-                  <span className="text-sm text-ink-muted">{item.hint}</span>
-                </button>
+                <OptionCard
+                  key={item.id}
+                  label={item.label}
+                  hint={item.hint}
+                  selected={false}
+                  unavailable={lockReason({ budget: item.id })}
+                  onClick={() => chooseBudget(item.id)}
+                />
               ))}
             </div>
             <button
@@ -142,5 +158,37 @@ export default function GiftBoxStarter() {
         </Link>
       </p>
     </section>
+  );
+}
+
+// Một ô lựa chọn (dịp hoặc ngân sách). `unavailable` = câu giải thích khi chọn ô này sẽ cho hộp trống cả ba miền:
+// ô bị khóa, nhạt đi (viền đứt, nền surface, chữ phụ), ghi nhỏ "Chưa có món" và hiện câu giải thích khi rê chuột,
+// giống các nút dịp / ngân sách ở /hop-qua.
+function OptionCard({ label, hint, selected, unavailable, onClick }: {
+  label: string;
+  hint: string;
+  selected: boolean;
+  unavailable: string | null;
+  onClick: () => void;
+}) {
+  const look = unavailable
+    ? "cursor-not-allowed border-dashed border-line bg-surface"
+    : `bg-white ${optionHover} ${selected ? "border-primary bg-primary-soft" : "border-line"}`;
+  return (
+    <button
+      type="button"
+      disabled={unavailable !== null}
+      aria-disabled={unavailable !== null || undefined}
+      title={unavailable ?? undefined}
+      onClick={onClick}
+      className={`${optionBase} ${look}`}
+    >
+      {/* Tên ô và "· Chưa có món" là hai phần riêng: thiếu chỗ thì cả cụm ghi chú xuống dòng, không ngắt giữa tên */}
+      <span className={`flex flex-wrap items-baseline gap-x-1.5 font-semibold ${unavailable ? "text-ink-muted" : "text-ink"}`}>
+        <span>{label}</span>
+        {unavailable && <span className="whitespace-nowrap text-xs font-normal">· Chưa có món</span>}
+      </span>
+      <span className="text-sm text-ink-muted">{hint}</span>
+    </button>
   );
 }

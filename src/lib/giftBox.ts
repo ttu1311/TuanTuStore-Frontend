@@ -117,6 +117,15 @@ export function hasAnyMatch(products: Product[], criteria: BoxCriteria) {
   return regionKeys.some((region) => eligibleProducts(products, region, criteria).length > 0);
 }
 
+// Nút dịp / ngân sách nào, nếu chọn (đổi `patch` vào tiêu chí hiện tại), sẽ cho hộp trống cả ba miền thì khóa trước.
+// Trả về câu giải thích (dùng làm title) hoặc null nếu chọn được. "Bất kỳ" không bao giờ bị khóa.
+// Dùng chung cho /hop-qua và khối "Ghép hộp quà ba miền" ở trang chủ.
+export function unavailableReason(products: Product[], criteria: BoxCriteria, patch: Partial<BoxCriteria>) {
+  const next = { ...criteria, ...patch };
+  if (Object.values(patch).every((value) => value === ANY) || hasAnyMatch(products, next)) return null;
+  return noMatchAnywhereMessage(next);
+}
+
 // Khi cả ba miền đều không có món khớp: "Chưa có món trên 200.000₫ hợp dịp “Ăn vặt, nhâm nhi” ở cả ba miền"
 // (không dấu chấm, dùng làm title của nút bị khóa); `withHint` thêm câu gợi ý đổi tiêu chí.
 export function noMatchAnywhereMessage(criteria: BoxCriteria, withHint = false) {

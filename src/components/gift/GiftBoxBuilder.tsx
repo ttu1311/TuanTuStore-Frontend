@@ -17,11 +17,11 @@ import {
   budgets,
   eligibleProducts,
   emptySlotMessage,
-  hasAnyMatch,
   noMatchAnywhereMessage,
   offCriteriaNote,
   randomPick,
   suggestBox,
+  unavailableReason,
   type BoxCriteria,
 } from "@/lib/giftBox";
 import { regionKeys, regions } from "@/lib/regions";
@@ -76,12 +76,6 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
   const canAdd = count > 0 && picks.every((pick) => pick.product || noMatch(pick.region));
   // Cả ba miền đều không có món khớp (ví dụ mở thẳng URL có tổ hợp trống): khung hộp gộp lại thành một câu
   const allEmpty = activeCount > 0 && regionKeys.every(noMatch);
-  // Nút dịp / ngân sách nào, nếu chọn, sẽ cho hộp trống cả ba miền thì khóa trước; trả về câu giải thích (title) hoặc null
-  function unavailableReason(patch: Partial<BoxCriteria>) {
-    const next = { ...criteria, ...patch };
-    if (Object.values(patch).every((value) => value === ANY) || hasAnyMatch(products, next)) return null;
-    return noMatchAnywhereMessage(next);
-  }
   const total = picks.reduce((sum, pick) => sum + (pick.product?.price ?? 0), 0);
 
   // Chọn một dịp / ngân sách cụ thể thì ghép lại từ đầu (bỏ các lựa chọn tay). Chọn lại "bất kỳ" thì KHÔNG xóa món khách đã
@@ -280,7 +274,7 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
                 key={item.id}
                 label={item.label}
                 pressed={criteria.occasion === item.id}
-                unavailable={unavailableReason({ occasion: item.id })}
+                unavailable={unavailableReason(products, criteria, { occasion: item.id })}
                 onClick={() => changeCriteria({ occasion: item.id })}
               />
             ))}
@@ -291,7 +285,7 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
                 key={item.id}
                 label={item.id === ANY ? "Ngân sách không giới hạn" : item.label}
                 pressed={criteria.budget === item.id}
-                unavailable={unavailableReason({ budget: item.id })}
+                unavailable={unavailableReason(products, criteria, { budget: item.id })}
                 onClick={() => changeCriteria({ budget: item.id })}
               />
             ))}
