@@ -3,13 +3,13 @@
 import Link from "next/link";
 import AdminRevenue from "@/components/admin/AdminRevenue";
 import AdminStockPanel from "@/components/admin/AdminStockPanel";
+import AdminStockShelves from "@/components/admin/AdminStockShelves";
 import OrderStatusBadge from "@/components/admin/OrderStatusBadge";
 import { table, tableWrap, td, th } from "@/components/admin/tableStyles";
 import { useStore } from "@/context/StoreContext";
-import { LOW_STOCK } from "@/lib/cart";
 import { formatDate, formatVND } from "@/lib/format";
 import { adminOrderStatuses, orderStatusLabels, paymentStatusOf } from "@/lib/orders";
-import { lowStockProducts, ordersByStatus, productStats, stockReport } from "@/lib/stats";
+import { lowStockProducts, ordersByStatus, productStats, soldOutProducts, stockReport } from "@/lib/stats";
 import type { OrderStatus } from "@/types";
 
 // Màu thanh của từng trạng thái (cùng tông với huy hiệu trạng thái)
@@ -34,7 +34,7 @@ export default function AdminDashboard() {
   const cancelled = orders.filter((order) => order.status === "CANCELLED").length;
   // Đơn chuyển khoản chưa nhận tiền (đơn đã hủy thì thôi)
   const unpaid = orders.filter((order) => order.status !== "CANCELLED" && paymentStatusOf(order) === "UNPAID");
-  const soldOut = products.filter((product) => product.stock <= 0).length;
+  const soldOut = soldOutProducts(products);
 
   const byStatus = ordersByStatus(orders);
   const maxStatus = Math.max(1, ...Object.values(byStatus));
@@ -57,7 +57,7 @@ export default function AdminDashboard() {
       href: "/admin/don-hang",
       alert: unpaid.length > 0,
     },
-    { label: "Tổng sản phẩm", value: String(products.length), note: soldOut > 0 ? `${soldOut} sản phẩm hết hàng` : undefined, href: "/admin/san-pham" },
+    { label: "Tổng sản phẩm", value: String(products.length), note: soldOut.length > 0 ? `${soldOut.length} sản phẩm hết hàng` : undefined, href: "/admin/san-pham" },
     { label: "Tổng người dùng", value: String(users.length), href: "/admin/nguoi-dung" },
   ];
 
@@ -89,6 +89,10 @@ export default function AdminDashboard() {
 
       <AdminRevenue />
 
+      {/* Hai kệ hàng cần để mắt tới: hết hàng (trái) và sắp hết (phải); một cột trên điện thoại */}
+      <AdminStockShelves soldOut={soldOut} lowStock={lowStock} />
+
+      {/* Đơn theo trạng thái và Bán chạy nhất: hai danh sách thanh ngang, cùng chiều cao, đặt cạnh nhau */}
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         {/* Đơn theo trạng thái: thanh ngang, dài theo số đơn */}
         <section aria-labelledby="by-status-title" className="rounded-xl border border-line bg-white p-5">
@@ -108,59 +112,36 @@ export default function AdminDashboard() {
           </ul>
         </section>
 
-        {/* Sản phẩm sắp hết hàng: cần nhập thêm */}
-        <section aria-labelledby="low-stock-title" className="rounded-xl border border-line bg-white p-5">
-          <h2 id="low-stock-title" className={cardTitle}>
-            Sản phẩm sắp hết hàng
-          </h2>
-          {lowStock.length === 0 ? (
-            <p className="mt-4 text-sm text-ink-muted">Mọi sản phẩm còn hơn {LOW_STOCK} trong kho.</p>
+        {/* Bán chạy nhất: 5 món đặt nhiều nhất; bảng đầy đủ (sắp xếp được) ở trang Thống kê */}
+        <section aria-labelledby="top-title" className="rounded-xl border border-line bg-white p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="top-title" className={cardTitle}>
+              Bán chạy nhất
+            </h2>
+            <Link href="/admin/thong-ke" className={linkStyle}>
+              Xem thống kê theo sản phẩm →
+            </Link>
+          </div>
+          {topSellers.length === 0 ? (
+            <p className="mt-4 text-sm text-ink-muted">Chưa có lượt mua nào.</p>
           ) : (
-            <ul className="mt-2 divide-y divide-line">
-              {lowStock.map((product) => (
-                <li key={product.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                  <Link href={`/admin/san-pham/${product.id}/sua`} className="min-w-0 text-ink transition-colors duration-200 hover:text-primary">
-                    {product.name}
-                  </Link>
-                  <span className={`whitespace-nowrap font-semibold ${product.stock <= 0 ? "text-sale" : "text-gold-ink"}`}>
-                    {product.stock <= 0 ? "Hết hàng" : `Còn ${product.stock}`}
+            <ol className="mt-4 space-y-3">
+              {topSellers.map((stat, index) => (
+                <li key={stat.product.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3 text-sm">
+                  <span className="font-semibold text-ink-muted">{index + 1}</span>
+                  <span className="min-w-0">
+                    <span className="block break-words text-ink">{stat.product.name}</span>
+                    <span className="mt-1 block h-2 overflow-hidden rounded-full bg-surface" aria-hidden="true">
+                      <span className="block h-full rounded-full bg-primary" style={{ width: `${(stat.sold / topSellers[0].sold) * 100}%` }} />
+                    </span>
                   </span>
+                  <span className="whitespace-nowrap font-semibold tabular-nums text-ink">{stat.sold} đã bán</span>
                 </li>
               ))}
-            </ul>
+            </ol>
           )}
         </section>
       </div>
-
-      {/* Bán chạy nhất: 5 món đặt nhiều nhất; bảng đầy đủ (sắp xếp được) ở trang Thống kê */}
-      <section aria-labelledby="top-title" className="mt-6 rounded-xl border border-line bg-white p-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="top-title" className={cardTitle}>
-            Bán chạy nhất
-          </h2>
-          <Link href="/admin/thong-ke" className={linkStyle}>
-            Xem thống kê theo sản phẩm →
-          </Link>
-        </div>
-        {topSellers.length === 0 ? (
-          <p className="mt-4 text-sm text-ink-muted">Chưa có lượt mua nào.</p>
-        ) : (
-          <ol className="mt-4 space-y-3">
-            {topSellers.map((stat, index) => (
-              <li key={stat.product.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3 text-sm">
-                <span className="font-semibold text-ink-muted">{index + 1}</span>
-                <span className="min-w-0">
-                  <span className="block break-words text-ink">{stat.product.name}</span>
-                  <span className="mt-1 block h-2 overflow-hidden rounded-full bg-surface" aria-hidden="true">
-                    <span className="block h-full rounded-full bg-primary" style={{ width: `${(stat.sold / topSellers[0].sold) * 100}%` }} />
-                  </span>
-                </span>
-                <span className="whitespace-nowrap font-semibold tabular-nums text-ink">{stat.sold} đã bán</span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
 
       {/* Tồn kho nhiều nhất: 10 món còn nhiều hàng nhất, để biết món nào đang ứ */}
       <section aria-labelledby="most-stock-title" className="mt-6 rounded-xl border border-line bg-white p-5">

@@ -159,7 +159,7 @@ exists only in that phone's browser. It does not appear in the Admin pages opene
 | `/hop-qua` | "Hộp quà Ba Miền": ask occasion and budget (optional; `?dip=` and `?ngan-sach=` pre-select them), the box is filled with **one in-stock product per region** (best match first, then best seller; if a region has nothing matching it says "món gần nhất"), change any slot, then add the whole box to the cart and go straight to it. Logic in `src/lib/giftBox.ts` |
 | `/tra-cuu-don-hang` | Order lookup without login: order code + phone number. Reads `?ma=` (the "Đặt hàng thành công" screen links here) |
 | `/thong-tin/[slug]` | Help and policy pages (content in `src/data/infoPages.ts`): buying guide, payment, FAQ, shipping, returns, privacy, terms |
-| `/admin` | Admin dashboard: orders, revenue, unpaid transfers, products, users (5 stat tiles); **revenue chart** by day (30 days) / week (12) / quarter (8) / year (completed orders, by order date); orders by status; low-stock list; top 5 sellers; **top 10 by stock** (ties: slower sellers first); recent orders |
+| `/admin` | Admin dashboard: orders, revenue, unpaid transfers, products, users (5 stat tiles); **revenue chart** by day (30 days) / week (12) / quarter (8) / year (completed orders, by order date); two "shelf" panels side by side, **Sản phẩm hết hàng** (stock ≤ 0, by name) and **Sản phẩm sắp hết hàng** (1..`LOW_STOCK` left, fewest first, with a small stock gauge), each row with photo, region, province and an "Nhập thêm" link to the edit page, scrolling after 6 rows; orders by status; top 5 sellers; **top 10 by stock** (ties: slower sellers first); recent orders |
 | `/admin/san-pham` | Admin: product list with stock, delete |
 | `/admin/san-pham/them` | Admin: add a product |
 | `/admin/san-pham/[id]/sua` | Admin: edit a product |
@@ -345,7 +345,7 @@ print, ask the designer for a vector or a larger file.
 
 ## Credits
 
-Photos: Wikimedia Commons (full list below). Fonts: the whole site is set in Arial (a system font, nothing to download); only the shop name in the logo and the italic line of the homepage banner use Lora.
+Photos: Wikimedia Commons (full list below). Fonts: the whole site is set in Arial (a system font, nothing to download); only the shop name in the logo, the italic line of the homepage banner and, on the admin dashboard, the italic caption and the "HẾT HÀNG" stamp of the two stock panels use Lora.
 
 Font Lora (`src/app/fonts`, loaded with `next/font/local`, so the build downloads nothing): the official variable webfonts
 `Lora[wght].woff2` and `Lora-Italic[wght].woff2` of Lora **v3.021** by Cyreal (The Lora Project Authors), unmodified (only the

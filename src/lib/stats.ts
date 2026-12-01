@@ -104,9 +104,16 @@ export function stockReport(stats: ProductStat[], orders: Order[], count = 10): 
   };
 }
 
-// Sản phẩm còn từ LOW_STOCK trở xuống (kể cả đã hết), ít nhất lên đầu
+// Sản phẩm sắp hết hàng: còn từ 1 đến LOW_STOCK (món đã hết nằm ở soldOutProducts), ít nhất lên đầu
 export function lowStockProducts(products: Product[]) {
-  return products.filter((product) => product.stock <= LOW_STOCK).sort((a, b) => a.stock - b.stock || a.name.localeCompare(b.name, "vi"));
+  return products
+    .filter((product) => product.stock > 0 && product.stock <= LOW_STOCK)
+    .sort((a, b) => a.stock - b.stock || a.name.localeCompare(b.name, "vi"));
+}
+
+// Sản phẩm đã hết hàng (stock <= 0), xếp theo tên tiếng Việt
+export function soldOutProducts(products: Product[]) {
+  return products.filter((product) => product.stock <= 0).sort((a, b) => a.name.localeCompare(b.name, "vi"));
 }
 
 // ---------- Tỉnh bán chạy (trang Thống kê) ----------
