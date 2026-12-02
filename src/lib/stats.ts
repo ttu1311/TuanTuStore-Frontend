@@ -380,17 +380,23 @@ export function topCustomers(users: User[], orders: Order[], count = 10): Custom
 export const TREND_DAYS = 30; // kỳ so sánh: 30 ngày gần nhất với 30 ngày liền trước
 export const SPARK_DAYS = 14; // số ngày vẽ trên đường xu hướng nhỏ (sparkline)
 
+// Từ mức tăng này trở lên (1000% = gấp 11 lần) không ghi phần trăm nữa mà ghi "gấp N lần"
+export const TIMES_THRESHOLD_PERCENT = 1000;
+
 export type PeriodChange = {
   kind: "up" | "down" | "flat" | "first" | "none";
   percent: number; // phần trăm tăng / giảm (làm tròn, luôn dương: kind cho biết hướng); 0 với flat / first / none
+  times: number | null; // chỉ khi kind = "up" và tăng từ TIMES_THRESHOLD_PERCENT: kỳ này gấp bao nhiêu lần kỳ trước (làm tròn); còn lại null
 };
 
 // So kỳ này với kỳ trước. Kỳ trước bằng 0 thì không có phần trăm có nghĩa: "first" = kỳ đầu tiên có số liệu, "none" = cả hai đều 0.
+// Tăng từ 1000% trở lên thì có thêm `times` ("gấp N lần"), nơi hiển thị dùng nó thay cho phần trăm.
 export function periodChange(current: number, previous: number): PeriodChange {
-  if (previous === 0) return { kind: current > 0 ? "first" : "none", percent: 0 };
+  if (previous === 0) return { kind: current > 0 ? "first" : "none", percent: 0, times: null };
   const percent = Math.round(((current - previous) / previous) * 100);
-  if (percent === 0) return { kind: "flat", percent: 0 };
-  return { kind: percent > 0 ? "up" : "down", percent: Math.abs(percent) };
+  if (percent === 0) return { kind: "flat", percent: 0, times: null };
+  if (percent >= TIMES_THRESHOLD_PERCENT) return { kind: "up", percent, times: Math.round(current / previous) };
+  return { kind: percent > 0 ? "up" : "down", percent: Math.abs(percent), times: null };
 }
 
 export type TrendSummary = {
