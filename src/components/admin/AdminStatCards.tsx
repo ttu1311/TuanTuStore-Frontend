@@ -7,7 +7,7 @@ import Sparkline from "@/components/admin/charts/Sparkline";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import { useStore } from "@/context/StoreContext";
 import { formatVND } from "@/lib/format";
-import { paymentStatusOf } from "@/lib/orders";
+import { adminOrdersUrl, isAwaitingPayment } from "@/lib/orders";
 import { SPARK_DAYS, TREND_DAYS, soldOutProducts, trendSummary } from "@/lib/stats";
 
 // Ô tròn màu nhạt chứa icon (cùng bộ icon với menu admin)
@@ -101,7 +101,7 @@ export default function AdminStatCards() {
   const revenue = completed.reduce((sum, order) => sum + order.total, 0);
   const cancelled = orders.filter((order) => order.status === "CANCELLED").length;
   // Đơn chuyển khoản chưa nhận tiền (đơn đã hủy thì thôi)
-  const unpaid = orders.filter((order) => order.status !== "CANCELLED" && paymentStatusOf(order) === "UNPAID");
+  const unpaid = orders.filter(isAwaitingPayment);
   const unpaidTotal = unpaid.reduce((sum, order) => sum + order.total, 0);
   const soldOut = soldOutProducts(products).length;
 
@@ -133,7 +133,7 @@ export default function AdminStatCards() {
         </div>
       </Card>
 
-      <Card href="/admin/don-hang" className="col-span-1 border-line bg-white">
+      <Card href={adminOrdersUrl()} className="col-span-1 border-line bg-white">
         <IconBadge icon="receipt" tone="bg-che-soft text-che" />
         <CardLabel period>Đơn hàng</CardLabel>
         <p className={`${numberStyle} text-ink`}>{orderTrend.current}</p>
@@ -150,7 +150,7 @@ export default function AdminStatCards() {
       </Card>
 
       {/* Chờ thanh toán: có đơn thì nền hổ phách + chấm nhấp nháy + chữ "Cần xác nhận" */}
-      <Card href="/admin/don-hang" className={`col-span-1 ${hasUnpaid ? "border-gold bg-gold-soft" : "border-line bg-white"}`}>
+      <Card href={adminOrdersUrl({ awaitingPayment: true })} className={`col-span-1 ${hasUnpaid ? "border-gold bg-gold-soft" : "border-line bg-white"}`}>
         <IconBadge icon="clock" tone={hasUnpaid ? "bg-white/80 text-gold-ink" : "bg-gold-soft text-gold-ink"} />
         <CardLabel>Chờ thanh toán</CardLabel>
         <p className={`${numberStyle} ${hasUnpaid ? "text-gold-ink" : "text-ink"}`}>{unpaid.length}</p>

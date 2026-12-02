@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import AdminSectionHeader from "@/components/admin/AdminSectionHeader";
 import DonutChart from "@/components/admin/charts/DonutChart";
-import { orderStatusColors, orderStatusLabels } from "@/lib/orders";
+import { adminOrdersUrl, orderStatusColors, orderStatusLabels } from "@/lib/orders";
 import { statusShares } from "@/lib/stats";
 import type { Order, OrderStatus } from "@/types";
 
 // Khung "Đơn theo trạng thái": biểu đồ vòng (giữa là tổng số đơn) và chú thích bên cạnh: chấm màu, tên, số đơn, phần trăm.
-// Trang /admin/don-hang chưa lọc được theo trạng thái qua URL, nên bấm vào một trạng thái chỉ mở trang Đơn hàng.
+// Bấm vào một trạng thái (chú thích hoặc phần vòng) mở /admin/don-hang đã lọc sẵn theo trạng thái đó (?trang-thai=…, xem adminOrdersUrl).
 // Số liệu từ statusShares (src/lib/stats.ts).
 export default function AdminOrderStatus({ orders }: { orders: Order[] }) {
   const router = useRouter();
@@ -34,7 +34,7 @@ export default function AdminOrderStatus({ orders }: { orders: Order[] }) {
           segments={rows.map((row) => ({ id: row.status, label: orderStatusLabels[row.status], value: row.count, color: orderStatusColors[row.status] }))}
           active={active}
           onActive={(id) => setActive(id as OrderStatus | null)}
-          onSelect={() => router.push("/admin/don-hang")}
+          onSelect={(id) => router.push(adminOrdersUrl({ status: id as OrderStatus }))}
           center={
             total === 0 ? (
               <>
@@ -64,12 +64,12 @@ export default function AdminOrderStatus({ orders }: { orders: Order[] }) {
               return (
                 <li key={row.status}>
                   <Link
-                    href="/admin/don-hang"
+                    href={adminOrdersUrl({ status: row.status })}
                     onPointerEnter={() => setActive(row.status)}
                     onPointerLeave={() => setActive(null)}
                     onFocus={() => setActive(row.status)}
                     onBlur={() => setActive(null)}
-                    aria-label={`${orderStatusLabels[row.status]}: ${row.count} đơn, ${Math.round(row.share * 100)}%. Mở trang Đơn hàng`}
+                    aria-label={`${orderStatusLabels[row.status]}: ${row.count} đơn, ${Math.round(row.share * 100)}%. Xem các đơn này`}
                     className={`grid min-h-11 grid-cols-[0.75rem_minmax(0,1fr)_auto_3rem] items-center gap-x-3 rounded-lg px-2 py-1.5 text-sm transition-colors duration-150 ${
                       isActive ? "bg-surface" : "hover:bg-surface"
                     }`}
