@@ -20,11 +20,11 @@ export default function PeriodTrend({
   const up = change.kind === "up";
   return (
     <p className="text-xs">
-      <span className={`font-semibold ${up ? "text-che" : "text-sale"}`}>
+      <span className={`whitespace-nowrap font-semibold ${up ? "text-che" : "text-sale"}`}>
         <span aria-hidden="true">{up ? "↑" : "↓"} </span>
         {change.times !== null ? `Tăng gấp ${change.times.toLocaleString("vi-VN")} lần` : `${up ? "Tăng" : "Giảm"} ${change.percent}%`}
       </span>{" "}
-      <span className="text-ink-muted">so với {against}</span>
+      <span className="text-ink-muted">{`so với ${against}`.replace(/ /g, "\u00a0")}</span>
     </p>
   );
 }

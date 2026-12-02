@@ -451,7 +451,9 @@ export function formatDayRange(from: number, to: number) {
   const a = keyFromNumber(from);
   const b = keyFromNumber(to);
   const full = (key: string) => `${shortDay(key)}/${key.slice(0, 4)}`;
-  return a.slice(0, 4) === b.slice(0, 4) ? `${shortDay(a)} – ${full(b)}` : `${full(a)} – ${full(b)}`;
+  // Dấu gạch nối dính liền hai ngày (khoảng trắng không ngắt dòng) để khoảng ngày không bị tách giữa chừng khi xuống dòng
+  const dash = "\u00a0–\u00a0";
+  return a.slice(0, 4) === b.slice(0, 4) ? `${shortDay(a)}${dash}${full(b)}` : `${full(a)}${dash}${full(b)}`;
 }
 
 // Chia khoảng [from, to] thành tối đa maxPoints nhóm ngày liên tiếp và cộng giá trị của từng nhóm (cho đường xu hướng nhỏ)
