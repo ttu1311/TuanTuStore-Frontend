@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import AdminTopCustomers from "@/components/admin/AdminTopCustomers";
 import RankedBars, { type BarItem } from "@/components/admin/charts/RankedBars";
-import { table, tableWrap, td, th } from "@/components/admin/tableStyles";
+import SortableTh from "@/components/admin/SortableTh";
+import { table, tableWrap, td } from "@/components/admin/tableStyles";
+import ShowMoreButton from "@/components/ui/ShowMoreButton";
 import { useStore } from "@/context/StoreContext";
 import { formatVND } from "@/lib/format";
 import { regionKeys, regions } from "@/lib/regions";
@@ -14,6 +17,7 @@ import {
   provinceSales,
   rangeBounds,
   salesSummary,
+  topCustomers,
   type ProductStat,
   type RangeDays,
 } from "@/lib/stats";
@@ -24,6 +28,9 @@ const ranges: { days: RangeDays; label: string }[] = [
   { days: 90, label: "90 ngày" },
   { days: null, label: "Tất cả" },
 ];
+
+// Bảng "Chi tiết theo sản phẩm" mặc định chỉ hiện ngần này dòng đầu (sau khi đã sắp xếp cả danh sách); phần còn lại mở bằng nút "Xem thêm"
+const PRODUCT_ROWS_PREVIEW = 10;
 
 const cardStyle = "rounded-xl border border-line bg-white p-5";
 const cardTitle = "font-display text-xl font-semibold text-ink";
@@ -55,10 +62,12 @@ function valueOf(stat: ProductStat, key: SortKey) {
 // Trang Thống kê: bộ lọc thời gian ở trên cùng, mọi thứ bên dưới (số liệu, biểu đồ, bảng) đều theo khoảng đã chọn.
 // Bảng: lượt mua theo từng sản phẩm; bấm tiêu đề cột để sắp xếp, bấm lại để đảo chiều.
 export default function AdminProductStats() {
-  const { products, orders, productViews } = useStore();
+  const { products, orders, users, productViews } = useStore();
   const [sortKey, setSortKey] = useState<SortKey>("sold");
   const [descending, setDescending] = useState(true);
   const [rangeDays, setRangeDays] = useState<RangeDays>(30);
+  // Chỉ là giao diện: không ghi lên URL, không lưu localStorage; đổi cách sắp xếp thì giữ nguyên trạng thái mở / thu
+  const [rowsExpanded, setRowsExpanded] = useState(false);
 
   // Đơn trong khoảng đã chọn, và đơn của kỳ liền trước cùng độ dài (để so sánh tăng/giảm)
   const { from, to } = rangeBounds(orders, rangeDays);
@@ -76,6 +85,9 @@ export default function AdminProductStats() {
     // Bằng nhau thì xếp theo tên, để thứ tự luôn ổn định
     return (descending ? -order : order) || a.product.name.localeCompare(b.product.name, "vi");
   });
+
+  const hiddenRows = Math.max(0, sorted.length - PRODUCT_ROWS_PREVIEW);
+  const shownRows = rowsExpanded ? sorted : sorted.slice(0, PRODUCT_ROWS_PREVIEW);
 
   function sortBy(key: SortKey) {
     if (key === sortKey) setDescending(!descending);
@@ -133,6 +145,9 @@ export default function AdminProductStats() {
     tooltipValue: `Doanh thu ${formatVND(row.revenue)}`,
     details: [`${row.quantity} đã bán`, `${row.orders} đơn`],
   }));
+
+  // Khách mua nhiều nhất trong khoảng đã chọn (chỉ đơn hoàn thành)
+  const customers = topCustomers(users, inRange);
 
   const kpis = [
     { label: "Doanh số", value: formatVND(summary.revenue), change: previous && changeText(summary.revenue, previous.revenue) },
@@ -221,6 +236,8 @@ export default function AdminProductStats() {
         />
       </section>
 
+      <AdminTopCustomers customers={customers} />
+
       <h2 className="mb-2 mt-10 font-display text-xl font-semibold text-ink">Chi tiết theo sản phẩm</h2>
       <p className="mb-4 max-w-[52rem] text-sm text-ink-muted">
         <strong className="font-semibold text-ink">Đã bán</strong> và <strong className="font-semibold text-ink">Số đơn</strong> tính
@@ -234,30 +251,19 @@ export default function AdminProductStats() {
         <table className={`${table} min-w-[760px]`}>
           <thead>
             <tr>
-              {columns.map((column) => {
-                const active = column.key === sortKey;
-                return (
-                  <th
-                    key={column.key}
-                    aria-sort={active ? (descending ? "descending" : "ascending") : "none"}
-                    className={`${th} ${column.numeric ? "text-right" : ""}`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => sortBy(column.key)}
-                      className={`inline-flex items-center gap-1 font-semibold hover:text-primary ${column.numeric ? "flex-row-reverse" : ""}`}
-                    >
-                      {column.label}
-                      <span aria-hidden="true" className={active ? "text-primary" : "text-line"}>
-                        {active && !descending ? "▲" : "▼"}
-                      </span>
-                    </button>
-                  </th>
-                );
-              })}
+              {columns.map((column) => (
+                <SortableTh
+                  key={column.key}
+                  label={column.label}
+                  numeric={column.numeric}
+                  active={column.key === sortKey}
+                  descending={descending}
+                  onSort={() => sortBy(column.key)}
+                />
+              ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody id="product-stats-rows">
             {sorted.length === 0 ? (
               <tr>
                 <td colSpan={columns.length} className={`${td} py-10 text-center text-ink-muted`}>
@@ -265,7 +271,7 @@ export default function AdminProductStats() {
                 </td>
               </tr>
             ) : (
-              sorted.map((stat) => (
+              shownRows.map((stat) => (
                 <tr key={stat.product.id} className="group">
                   <td className={td}>
                     <Link href={`/admin/san-pham/${stat.product.id}/sua`} className="font-medium transition-colors duration-200 hover:text-primary">
@@ -294,7 +300,7 @@ export default function AdminProductStats() {
           {sorted.length > 0 && (
             <tfoot>
               <tr>
-                <td className={`${td} border-t border-line font-semibold`}>Tổng cộng</td>
+                <td className={`${td} border-t border-line font-semibold`}>{hiddenRows > 0 && !rowsExpanded ? `Tổng cộng (cả ${sorted.length} sản phẩm)` : "Tổng cộng"}</td>
                 <td className={`${td} border-t border-line text-right font-semibold tabular-nums`}>{totals.sold}</td>
                 <td className={`${td} border-t border-line`} />
                 <td className={`${td} whitespace-nowrap border-t border-line text-right font-semibold tabular-nums`}>
@@ -307,6 +313,16 @@ export default function AdminProductStats() {
           )}
         </table>
       </div>
+      {hiddenRows > 0 && (
+        <div className="mt-2">
+          <ShowMoreButton
+            expanded={rowsExpanded}
+            onToggle={() => setRowsExpanded(!rowsExpanded)}
+            controls="product-stats-rows"
+            moreLabel={`Xem thêm ${hiddenRows} sản phẩm`}
+          />
+        </div>
+      )}
     </div>
   );
 }

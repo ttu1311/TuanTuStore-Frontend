@@ -4,7 +4,7 @@ import { isKnownProvince } from "@/lib/address";
 import { INITIAL_STOCK, LOW_STOCK } from "@/lib/cart";
 import { adminOrderStatuses } from "@/lib/orders";
 import { productProvince } from "@/lib/products";
-import type { Order, OrderStatus, Product, Region } from "@/types";
+import type { Order, OrderStatus, Product, Region, User } from "@/types";
 
 export type ProductStat = {
   product: Product;
@@ -297,4 +297,46 @@ export function revenueSeries(orders: Order[], unit: RevenueUnit, now = new Date
     point.orders += 1;
   }
   return points;
+}
+
+// ---------- Khách hàng mua nhiều (trang Thống kê và trang Người dùng) ----------
+
+export type CustomerStat = {
+  user: User;
+  orders: number; // số đơn ĐÃ HOÀN THÀNH
+  items: number; // số sản phẩm (tổng số lượng) trong các đơn đó
+  spent: number; // tổng chi tiêu = tổng `total` của các đơn đó (giống cách tính doanh thu)
+  lastOrderAt: string | null; // ngày của đơn hoàn thành gần nhất; null = chưa có đơn nào
+};
+
+// Mỗi tài khoản một dòng (kể cả tài khoản chưa mua gì). Chỉ tính đơn COMPLETED.
+// Bỏ qua đơn không có userId (khách vãng lai cũ) và đơn của tài khoản đã bị xóa (không còn trong `users`).
+// orders: để tính theo khoảng thời gian thì truyền đơn đã lọc (ordersBetween), còn không thì truyền tất cả.
+export function customerStats(users: User[], orders: Order[]): CustomerStat[] {
+  const rows = new Map<string, CustomerStat>(
+    users.map((user) => [user.id, { user, orders: 0, items: 0, spent: 0, lastOrderAt: null }])
+  );
+  for (const order of orders) {
+    if (order.status !== "COMPLETED" || !order.userId) continue;
+    const row = rows.get(order.userId);
+    if (!row) continue;
+    row.orders += 1;
+    row.items += order.items.reduce((sum, item) => sum + item.quantity, 0);
+    row.spent += order.total;
+    if (!row.lastOrderAt || order.createdAt > row.lastOrderAt) row.lastOrderAt = order.createdAt;
+  }
+  return Array.from(rows.values());
+}
+
+// Thứ tự xếp hạng: tổng chi tiêu cao trước, bằng nhau thì nhiều đơn hơn, rồi theo tên
+export function compareCustomers(a: CustomerStat, b: CustomerStat) {
+  return b.spent - a.spent || b.orders - a.orders || a.user.name.localeCompare(b.user.name, "vi");
+}
+
+// Top khách mua nhiều nhất (chỉ người đã có ít nhất một đơn hoàn thành)
+export function topCustomers(users: User[], orders: Order[], count = 10): CustomerStat[] {
+  return customerStats(users, orders)
+    .filter((stat) => stat.orders > 0)
+    .sort(compareCustomers)
+    .slice(0, count);
 }
