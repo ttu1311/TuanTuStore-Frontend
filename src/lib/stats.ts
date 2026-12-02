@@ -40,6 +40,30 @@ export function ordersByStatus(orders: Order[]) {
   return counts;
 }
 
+// Bán chạy nhất: chỉ món đã có lượt mua (không tính đơn hủy), nhiều nhất trước; bằng nhau thì doanh thu cao hơn, rồi theo tên
+export function topSellers(stats: ProductStat[], count = 5) {
+  return stats
+    .filter((stat) => stat.sold > 0)
+    .sort((a, b) => b.sold - a.sold || b.revenue - a.revenue || a.product.name.localeCompare(b.product.name, "vi"))
+    .slice(0, count);
+}
+
+export type StatusShare = {
+  status: OrderStatus;
+  count: number;
+  share: number; // 0–1: count / tổng số đơn (0 khi chưa có đơn nào)
+};
+
+// Số đơn và tỷ lệ của từng trạng thái (cả "Đã hủy"), theo thứ tự của adminOrderStatuses, kể cả trạng thái có 0 đơn
+export function statusShares(orders: Order[]): { total: number; rows: StatusShare[] } {
+  const counts = ordersByStatus(orders);
+  const total = orders.length;
+  return {
+    total,
+    rows: adminOrderStatuses.map((status) => ({ status, count: counts[status], share: total > 0 ? counts[status] / total : 0 })),
+  };
+}
+
 // Giá trị hàng đang tồn của một món = số còn trong kho × giá bán hiện tại (vốn bị "đọng" ở món đó, tính theo giá bán)
 export function stockValue(product: Product) {
   return product.stock * product.price;
@@ -70,6 +94,7 @@ export type StockReport = {
   totalUnits: number; // tổng số sản phẩm còn trong kho
   totalValue: number; // tổng giá trị hàng tồn
   unsoldCount: number; // số món chưa bán được cái nào
+  unsoldTopCount: number; // số món trong `rows` (tồn nhiều nhất) mà chưa có lượt bán nào: món nên kích cầu
   scale: number; // mốc chung cho độ dài mọi thanh: tối đa của (INITIAL_STOCK, tồn + đã bán của món lớn nhất)
   uniform: boolean; // mọi món cùng số tồn và chưa có lượt bán nào (xếp hạng không có gì để so sánh)
 };
@@ -99,6 +124,7 @@ export function stockReport(stats: ProductStat[], orders: Order[], count = 10): 
     totalUnits: stats.reduce((sum, stat) => sum + Math.max(0, stat.product.stock), 0),
     totalValue: stats.reduce((sum, stat) => sum + Math.max(0, stockValue(stat.product)), 0),
     unsoldCount: stats.filter((stat) => stat.sold === 0).length,
+    unsoldTopCount: rows.filter((row) => row.sold === 0).length,
     scale: Math.max(INITIAL_STOCK, ...rows.map((row) => row.product.stock + row.sold)),
     uniform: firstStock > 0 && stats.every((stat) => stat.sold === 0 && stat.product.stock === firstStock),
   };

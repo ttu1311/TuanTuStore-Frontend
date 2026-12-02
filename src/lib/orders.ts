@@ -42,6 +42,16 @@ export const orderStatusStyles: Record<OrderStatus, string> = {
   CANCELLED: "bg-sale/10 text-sale",
 };
 
+// Màu đặc của từng trạng thái (chấm chú thích, biểu đồ vòng ở trang Tổng quan), cùng họ màu với huy hiệu ở trên:
+// vàng nghệ (chờ), xám (đã xác nhận), cà phê (đang giao), xanh lá (xong), đỏ (hủy). Đủ rõ (≥ 3:1) trên nền trắng.
+export const orderStatusColors: Record<OrderStatus, string> = {
+  PENDING: "rgb(var(--c-gold))",
+  CONFIRMED: "rgb(120 113 108)",
+  SHIPPING: "rgb(var(--c-brown))",
+  COMPLETED: "rgb(var(--c-che))",
+  CANCELLED: "rgb(var(--c-sale))",
+};
+
 export const paymentMethodLabels: Record<PaymentMethod, string> = {
   COD: "Thanh toán khi nhận hàng (COD)",
   BANK_TRANSFER: "Chuyển khoản ngân hàng",
