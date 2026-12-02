@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import FilterGroup from "@/components/products/FilterGroup";
-import Icon from "@/components/ui/Icon";
+import ShowMoreButton from "@/components/ui/ShowMoreButton";
 import { btnBase, btnGhost, btnSmall } from "@/components/ui/buttons";
 import { regions as allRegions } from "@/lib/regions";
 import type { Region } from "@/types";
@@ -124,20 +124,12 @@ export default function ProductFilters({
             ))}
           </div>
           {hiddenCount > 0 && (
-            <button
-              type="button"
-              aria-expanded={provincesExpanded}
-              aria-controls="province-options"
-              onClick={() => setProvincesExpanded(!provincesExpanded)}
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline"
-            >
-              {provincesExpanded ? "Thu gọn" : `Xem thêm ${hiddenCount} tỉnh`}
-              <Icon
-                name="chevron-down"
-                size={16}
-                className={`transition-transform duration-200 motion-reduce:transition-none ${provincesExpanded ? "rotate-180" : ""}`}
-              />
-            </button>
+            <ShowMoreButton
+              expanded={provincesExpanded}
+              onToggle={() => setProvincesExpanded(!provincesExpanded)}
+              controls="province-options"
+              moreLabel={`Xem thêm ${hiddenCount} tỉnh`}
+            />
           )}
         </FilterGroup>
 
