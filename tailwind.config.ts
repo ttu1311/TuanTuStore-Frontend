@@ -67,6 +67,11 @@ const config: Config = {
           "0%, 100%": { transform: "scale(1)" },
           "40%": { transform: "scale(1.35)" },
         },
+        // Cột biểu đồ doanh thu (trang Tổng quan admin) mọc từ trục lên; transform-origin đặt ở chính cột (xem RevenueBarChart)
+        "bar-grow": {
+          from: { transform: "scaleY(0)" },
+          to: { transform: "scaleY(1)" },
+        },
         // Vệt sáng lướt qua nhãn "-X%" của thẻ ưu đãi: lướt trong nửa đầu chu kỳ, nửa sau nghỉ (vệt nằm ngoài nhãn nên không thấy)
         shimmer: {
           "0%": { transform: "translateX(-150%)" },
@@ -79,6 +84,7 @@ const config: Config = {
         "pop-in": "pop-in 0.3s ease-out both",
         "dropdown-in": "dropdown-in 0.15s ease-out both",
         "cart-pop": "cart-pop 0.4s ease-out",
+        "bar-grow": "bar-grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both",
         shimmer: "shimmer 3.6s ease-in-out infinite",
       },
     },

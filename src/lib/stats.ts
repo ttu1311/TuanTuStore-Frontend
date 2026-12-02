@@ -251,9 +251,16 @@ function bucketKey(unit: RevenueUnit, key: string) {
   return String(yearOf(key));
 }
 
-// Doanh thu theo kỳ, kỳ cũ nhất bên trái, kỳ hiện tại bên phải (kỳ không có đơn = 0)
-export function revenueSeries(orders: Order[], unit: RevenueUnit, now = new Date()): RevenuePoint[] {
-  const todayKey = dayKey(now);
+// Doanh thu theo kỳ, kỳ cũ nhất bên trái, kỳ hiện tại bên phải (kỳ không có đơn = 0).
+// back = số "cửa sổ" lùi về trước: 0 là hiện tại, 1 là khoảng liền trước có cùng số kỳ (30 ngày, 12 tuần, 8 quý) để vẽ đường "Kỳ trước".
+// Đơn vị "year" không có kỳ trước cùng độ dài (số năm hiển thị thay đổi theo dữ liệu), nên với "year" back bị bỏ qua.
+export function revenueSeries(orders: Order[], unit: RevenueUnit, now = new Date(), back = 0): RevenuePoint[] {
+  let todayKey = dayKey(now);
+  if (back > 0) {
+    if (unit === "day") todayKey = keyFromNumber(dayNumber(todayKey) - back * revenueWindow.day);
+    else if (unit === "week") todayKey = keyFromNumber(dayNumber(todayKey) - back * revenueWindow.week * 7);
+    else if (unit === "quarter") todayKey = `${yearOf(todayKey) - back * (revenueWindow.quarter / 4)}${todayKey.slice(4)}`;
+  }
   const today = dayNumber(todayKey);
   const points: RevenuePoint[] = [];
 
@@ -339,4 +346,50 @@ export function topCustomers(users: User[], orders: Order[], count = 10): Custom
     .filter((stat) => stat.orders > 0)
     .sort(compareCustomers)
     .slice(0, count);
+}
+
+// ---------- So sánh với kỳ trước và đường xu hướng ngắn (các thẻ số liệu ở trang Tổng quan) ----------
+
+export const TREND_DAYS = 30; // kỳ so sánh: 30 ngày gần nhất với 30 ngày liền trước
+export const SPARK_DAYS = 14; // số ngày vẽ trên đường xu hướng nhỏ (sparkline)
+
+export type PeriodChange = {
+  kind: "up" | "down" | "flat" | "first" | "none";
+  percent: number; // phần trăm tăng / giảm (làm tròn, luôn dương: kind cho biết hướng); 0 với flat / first / none
+};
+
+// So kỳ này với kỳ trước. Kỳ trước bằng 0 thì không có phần trăm có nghĩa: "first" = kỳ đầu tiên có số liệu, "none" = cả hai đều 0.
+export function periodChange(current: number, previous: number): PeriodChange {
+  if (previous === 0) return { kind: current > 0 ? "first" : "none", percent: 0 };
+  const percent = Math.round(((current - previous) / previous) * 100);
+  if (percent === 0) return { kind: "flat", percent: 0 };
+  return { kind: percent > 0 ? "up" : "down", percent: Math.abs(percent) };
+}
+
+export type TrendSummary = {
+  daily: number[]; // SPARK_DAYS ngày gần nhất, ngày cũ nhất đứng đầu, hôm nay đứng cuối (ngày giờ Việt Nam)
+  current: number; // tổng TREND_DAYS ngày gần nhất
+  previous: number; // tổng TREND_DAYS ngày liền trước đó
+  change: PeriodChange;
+};
+
+// valueOf cho biết mỗi đơn đóng góp bao nhiêu (0 = bỏ qua): doanh thu thì `status === "COMPLETED" ? total : 0`, số đơn thì `1`.
+export function trendSummary(orders: Order[], valueOf: (order: Order) => number, now = new Date()): TrendSummary {
+  const today = dayNumber(dayKey(now));
+  const perDay = new Map<number, number>();
+  for (const order of orders) {
+    const value = valueOf(order);
+    if (value === 0) continue;
+    const day = dayNumber(dayKey(order.createdAt));
+    perDay.set(day, (perDay.get(day) ?? 0) + value);
+  }
+  const sum = (from: number, to: number) => {
+    let total = 0;
+    for (let day = from; day <= to; day++) total += perDay.get(day) ?? 0;
+    return total;
+  };
+  const current = sum(today - TREND_DAYS + 1, today);
+  const previous = sum(today - 2 * TREND_DAYS + 1, today - TREND_DAYS);
+  const daily = Array.from({ length: SPARK_DAYS }, (_, index) => perDay.get(today - SPARK_DAYS + 1 + index) ?? 0);
+  return { daily, current, previous, change: periodChange(current, previous) };
 }
