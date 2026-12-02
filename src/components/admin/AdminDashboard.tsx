@@ -1,45 +1,27 @@
 "use client";
 
 import Link from "next/link";
+import AdminOrderStatus from "@/components/admin/AdminOrderStatus";
 import AdminRevenue from "@/components/admin/AdminRevenue";
 import AdminStatCards from "@/components/admin/AdminStatCards";
+import AdminSectionHeader from "@/components/admin/AdminSectionHeader";
 import AdminStockPanel from "@/components/admin/AdminStockPanel";
 import AdminStockShelves from "@/components/admin/AdminStockShelves";
+import AdminTopSellers from "@/components/admin/AdminTopSellers";
 import OrderStatusBadge from "@/components/admin/OrderStatusBadge";
 import { table, tableWrap, td, th } from "@/components/admin/tableStyles";
 import { useStore } from "@/context/StoreContext";
 import { formatDate, formatVND } from "@/lib/format";
-import { adminOrderStatuses, orderStatusLabels } from "@/lib/orders";
-import { lowStockProducts, ordersByStatus, productStats, soldOutProducts, stockReport } from "@/lib/stats";
-import type { OrderStatus } from "@/types";
-
-// Màu thanh của từng trạng thái (cùng tông với huy hiệu trạng thái)
-const barClass: Record<OrderStatus, string> = {
-  PENDING: "bg-gold",
-  CONFIRMED: "bg-ink-muted/50",
-  SHIPPING: "bg-brown",
-  COMPLETED: "bg-che",
-  CANCELLED: "bg-sale",
-};
-
-const cardTitle = "font-display text-xl font-semibold text-ink";
-const linkStyle = "text-sm font-semibold text-primary underline-offset-4 hover:underline";
+import { lowStockProducts, productStats, soldOutProducts, stockReport, topSellers } from "@/lib/stats";
 
 // "Tổng quan": mọi con số đều được đếm từ dữ liệu trong localStorage
 export default function AdminDashboard() {
   const { products, orders, productViews } = useStore();
 
   const soldOut = soldOutProducts(products);
-
-  const byStatus = ordersByStatus(orders);
-  const maxStatus = Math.max(1, ...Object.values(byStatus));
   const lowStock = lowStockProducts(products);
   const allStats = productStats(products, orders, productViews);
   const stockInfo = stockReport(allStats, orders);
-  const topSellers = allStats
-    .filter((stat) => stat.sold > 0)
-    .sort((a, b) => b.sold - a.sold || b.revenue - a.revenue)
-    .slice(0, 5);
   const recentOrders = [...orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
 
   return (
@@ -52,70 +34,26 @@ export default function AdminDashboard() {
       {/* Hai kệ hàng cần để mắt tới: hết hàng (trái) và sắp hết (phải); một cột trên điện thoại */}
       <AdminStockShelves soldOut={soldOut} lowStock={lowStock} />
 
-      {/* Đơn theo trạng thái và Bán chạy nhất: hai danh sách thanh ngang, cùng chiều cao, đặt cạnh nhau */}
+      {/* Đơn theo trạng thái và Bán chạy nhất: cạnh nhau từ lg, cùng chiều cao; một cột trên điện thoại */}
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        {/* Đơn theo trạng thái: thanh ngang, dài theo số đơn */}
-        <section aria-labelledby="by-status-title" className="rounded-xl border border-line bg-white p-5">
-          <h2 id="by-status-title" className={cardTitle}>
-            Đơn theo trạng thái
-          </h2>
-          <ul className="mt-4 space-y-3">
-            {adminOrderStatuses.map((status) => (
-              <li key={status} className="grid grid-cols-[8rem_minmax(0,1fr)_2.5rem] items-center gap-3 text-sm">
-                <span className="text-ink">{orderStatusLabels[status]}</span>
-                <span className="h-3 overflow-hidden rounded-full bg-surface" aria-hidden="true">
-                  <span className={`block h-full rounded-full ${barClass[status]}`} style={{ width: `${(byStatus[status] / maxStatus) * 100}%` }} />
-                </span>
-                <span className="text-right font-semibold tabular-nums text-ink">{byStatus[status]}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* Bán chạy nhất: 5 món đặt nhiều nhất; bảng đầy đủ (sắp xếp được) ở trang Thống kê */}
-        <section aria-labelledby="top-title" className="rounded-xl border border-line bg-white p-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="top-title" className={cardTitle}>
-              Bán chạy nhất
-            </h2>
-            <Link href="/admin/thong-ke" className={linkStyle}>
-              Xem thống kê theo sản phẩm →
-            </Link>
-          </div>
-          {topSellers.length === 0 ? (
-            <p className="mt-4 text-sm text-ink-muted">Chưa có lượt mua nào.</p>
-          ) : (
-            <ol className="mt-4 space-y-3">
-              {topSellers.map((stat, index) => (
-                <li key={stat.product.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3 text-sm">
-                  <span className="font-semibold text-ink-muted">{index + 1}</span>
-                  <span className="min-w-0">
-                    <span className="block break-words text-ink">{stat.product.name}</span>
-                    <span className="mt-1 block h-2 overflow-hidden rounded-full bg-surface" aria-hidden="true">
-                      <span className="block h-full rounded-full bg-primary" style={{ width: `${(stat.sold / topSellers[0].sold) * 100}%` }} />
-                    </span>
-                  </span>
-                  <span className="whitespace-nowrap font-semibold tabular-nums text-ink">{stat.sold} đã bán</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
+        <AdminOrderStatus orders={orders} />
+        <AdminTopSellers sellers={topSellers(allStats)} />
       </div>
 
       {/* Tồn kho nhiều nhất: 10 món còn nhiều hàng nhất, để biết món nào đang ứ */}
       <section aria-labelledby="most-stock-title" className="mt-6 rounded-xl border border-line bg-white p-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="most-stock-title" className={cardTitle}>
-            Tồn kho nhiều nhất
-          </h2>
-          <Link href="/admin/san-pham" className={linkStyle}>
-            Xem tất cả sản phẩm →
-          </Link>
-        </div>
-        <p className="mt-1 text-sm text-ink-muted">
-          10 món còn nhiều hàng nhất. Cùng số tồn thì món đang giữ nhiều tiền hơn (tồn × giá bán) xếp trước.
-        </p>
+        <AdminSectionHeader
+          icon="box"
+          tone="bg-brown-soft text-brown"
+          id="most-stock-title"
+          title="Tồn kho nhiều nhất"
+          description="10 món còn nhiều hàng nhất. Cùng số tồn thì món đang giữ nhiều tiền hơn (tồn × giá bán) xếp trước."
+          action={
+            <Link href="/admin/san-pham" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+              Xem tất cả sản phẩm →
+            </Link>
+          }
+        />
         <AdminStockPanel report={stockInfo} images={products.slice(0, 6)} />
       </section>
 

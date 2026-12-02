@@ -42,6 +42,16 @@ export const orderStatusStyles: Record<OrderStatus, string> = {
   CANCELLED: "bg-sale/10 text-sale",
 };
 
+// Màu đặc của từng trạng thái (chấm chú thích, biểu đồ vòng ở trang Tổng quan), cùng họ màu với huy hiệu ở trên:
+// vàng nghệ (chờ), xám (đã xác nhận), cà phê (đang giao), xanh lá (xong), đỏ (hủy). Đủ rõ (≥ 3:1) trên nền trắng.
+export const orderStatusColors: Record<OrderStatus, string> = {
+  PENDING: "rgb(var(--c-gold))",
+  CONFIRMED: "rgb(120 113 108)",
+  SHIPPING: "rgb(var(--c-brown))",
+  COMPLETED: "rgb(var(--c-che))",
+  CANCELLED: "rgb(var(--c-sale))",
+};
+
 export const paymentMethodLabels: Record<PaymentMethod, string> = {
   COD: "Thanh toán khi nhận hàng (COD)",
   BANK_TRANSFER: "Chuyển khoản ngân hàng",
@@ -56,6 +66,39 @@ export const paymentStatusStyles: Record<PaymentStatus, string> = {
   UNPAID: "bg-sale/10 text-sale",
   PAID: "bg-che-soft text-che",
 };
+
+// Địa chỉ trang Đơn hàng của Admin và các tham số lọc đọc từ địa chỉ:
+//   ?trang-thai=cho-xac-nhan|da-xac-nhan|dang-giao|hoan-thanh|da-huy   (lọc theo trạng thái đơn)
+//   ?thanh-toan=chua-thanh-toan   (chỉ đơn chuyển khoản chưa nhận tiền, không tính đơn đã hủy: cùng cách đếm với thẻ "Chờ thanh toán")
+// Giá trị lạ thì bỏ qua (hiện tất cả).
+export const ADMIN_ORDERS_PATH = "/admin/don-hang";
+export const AWAITING_PAYMENT_SLUG = "chua-thanh-toan";
+
+export const orderStatusSlugs: Record<OrderStatus, string> = {
+  PENDING: "cho-xac-nhan",
+  CONFIRMED: "da-xac-nhan",
+  SHIPPING: "dang-giao",
+  COMPLETED: "hoan-thanh",
+  CANCELLED: "da-huy",
+};
+
+export function orderStatusFromSlug(slug: string | null): OrderStatus | null {
+  return adminOrderStatuses.find((status) => orderStatusSlugs[status] === slug) ?? null;
+}
+
+// Địa chỉ trang Đơn hàng với bộ lọc: không có gì thì là trang gốc (hiện tất cả)
+export function adminOrdersUrl(filter: { status?: OrderStatus | null; awaitingPayment?: boolean } = {}) {
+  const params = new URLSearchParams();
+  if (filter.status) params.set("trang-thai", orderStatusSlugs[filter.status]);
+  if (filter.awaitingPayment) params.set("thanh-toan", AWAITING_PAYMENT_SLUG);
+  const text = params.toString();
+  return text ? `${ADMIN_ORDERS_PATH}?${text}` : ADMIN_ORDERS_PATH;
+}
+
+// Đơn chuyển khoản chưa nhận tiền (đơn đã hủy thì thôi)
+export function isAwaitingPayment(order: Order) {
+  return order.status !== "CANCELLED" && paymentStatusOf(order) === "UNPAID";
+}
 
 // Trạng thái thanh toán của một đơn: null với đơn COD (trả khi nhận hàng).
 // Đơn chuyển khoản tạo trước khi có trường này được coi là chưa thanh toán.

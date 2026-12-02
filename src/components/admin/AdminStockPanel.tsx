@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { CHART_BLUE } from "@/components/admin/charts/chartTheme";
+import Icon, { type IconName } from "@/components/ui/Icon";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { formatVND } from "@/lib/format";
 import { regions } from "@/lib/regions";
@@ -57,7 +57,9 @@ function useCountUp(target: number, active: boolean, reduced: boolean) {
   return reduced ? target : value;
 }
 
-function SummaryNumber({ label, value, format, unit, active, reduced }: {
+// Ô tóm tắt cùng kiểu 4 ô của khung Doanh thu, thêm icon nhỏ trong ô tròn
+function SummaryNumber({ icon, label, value, format, unit, active, reduced }: {
+  icon: IconName;
   label: string;
   value: number;
   format: (n: number) => string;
@@ -67,27 +69,36 @@ function SummaryNumber({ label, value, format, unit, active, reduced }: {
 }) {
   const shown = useCountUp(value, active, reduced);
   return (
-    <div className="bg-white px-5 py-4">
-      <dt className="text-sm text-ink-muted">{label}</dt>
-      <dd className="mt-1 text-2xl font-bold tabular-nums text-ink">
-        {/* Số đang chạy chỉ để nhìn; người đọc màn hình nghe giá trị thật */}
-        <span aria-hidden="true">{format(Math.round(shown))}</span>
-        <span className="sr-only">{format(value)}</span>
-        {unit && <span className="ml-1.5 text-sm font-normal text-ink-muted">{unit}</span>}
-      </dd>
+    <div className="flex min-w-0 items-center gap-3 rounded-lg bg-surface px-3.5 py-3">
+      <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-primary">
+        <Icon name={icon} size={18} />
+      </span>
+      <div className="min-w-0">
+        <dt className="text-xs font-semibold text-ink-muted">{label}</dt>
+        <dd className="mt-0.5 break-words text-lg font-bold tabular-nums leading-snug text-ink">
+          {/* Số đang chạy chỉ để nhìn; người đọc màn hình nghe giá trị thật */}
+          <span aria-hidden="true">{format(Math.round(shown))}</span>
+          <span className="sr-only">{format(value)}</span>
+          {unit && <span className="ml-1.5 text-sm font-normal text-ink-muted">{unit}</span>}
+        </dd>
+      </div>
     </div>
   );
 }
+
+// Hai màu của thanh: "Còn trong kho" (nghệ → đất nung, màu chủ đạo của web) và "Đã bán" (cà phê nhạt)
+const stockBar = "bg-gradient-to-r from-gold-light to-primary";
+const soldBar = "bg-brown/25";
 
 function Legend() {
   return (
     <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-muted" aria-label="Chú thích thanh">
       <li className="flex items-center gap-1.5">
-        <span className="h-2 w-4 rounded-full" style={{ backgroundColor: CHART_BLUE }} aria-hidden="true" />
+        <span className={`h-2.5 w-5 rounded-full ${stockBar}`} aria-hidden="true" />
         Còn trong kho
       </li>
       <li className="flex items-center gap-1.5">
-        <span className="h-2 w-4 rounded-full bg-ink-muted/30" aria-hidden="true" />
+        <span className={`h-2.5 w-5 rounded-full ${soldBar}`} aria-hidden="true" />
         Đã bán
       </li>
     </ul>
@@ -115,7 +126,7 @@ function Row({ row, index, scale, shown, reduced, active, onActive }: {
       onPointerLeave={() => onActive(null)}
       onFocus={() => onActive(product.id)}
       onBlur={() => onActive(null)}
-      className="relative grid grid-cols-[1.25rem_2.5rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg px-1 py-2.5 sm:gap-3 sm:px-2 transition-[background-color,opacity] duration-150 has-[a:focus-visible]:bg-surface hover:bg-surface"
+      className="relative grid grid-cols-[1.25rem_2.5rem_minmax(0,1fr)_5.5rem] items-center gap-2.5 rounded-lg px-1 py-2.5 sm:gap-3 sm:px-2 transition-[background-color,opacity] duration-150 has-[a:focus-visible]:bg-surface hover:bg-surface"
       style={{ opacity: active === null || isActive ? 1 : 0.55 }}
     >
       <span className={`text-center text-sm tabular-nums ${top ? "font-semibold text-primary" : "text-ink-muted"}`}>{index + 1}</span>
@@ -143,14 +154,14 @@ function Row({ row, index, scale, shown, reduced, active, onActive }: {
               transition: reduced ? "none" : `transform 700ms cubic-bezier(0.22, 1, 0.36, 1) ${index * 45}ms`,
             }}
           >
-            <span className="block h-full" style={{ width: `${(product.stock / scale) * 100}%`, backgroundColor: CHART_BLUE }} />
-            <span className="block h-full bg-ink-muted/30" style={{ width: `${(row.sold / scale) * 100}%` }} />
+            <span className={`block h-full ${stockBar}`} style={{ width: `${(product.stock / scale) * 100}%` }} />
+            <span className={`block h-full ${soldBar}`} style={{ width: `${(row.sold / scale) * 100}%` }} />
           </span>
         </span>
 
         <span className="mt-1 block text-xs text-ink-muted" aria-hidden="true">
           {row.sold === 0 ? (
-            <span>Chưa bán</span>
+            <span className="inline-block rounded-full bg-gold-soft px-2 py-px font-semibold text-gold-ink">Chưa có lượt bán</span>
           ) : (
             <span className="tabular-nums">
               Đã bán {row.sold} · lần cuối {lastSold?.toLowerCase()}
@@ -218,10 +229,10 @@ export default function AdminStockPanel({ report, images }: { report: StockRepor
 
   return (
     <div ref={ref}>
-      <dl className="mt-5 grid gap-px overflow-clip rounded-lg border border-line bg-line sm:grid-cols-3">
-        <SummaryNumber label="Tổng hàng trong kho" value={report.totalUnits} format={(n) => n.toLocaleString("vi-VN")} unit="sản phẩm" active={seen} reduced={reduced} />
-        <SummaryNumber label="Giá trị hàng tồn" value={report.totalValue} format={bigVND} active={seen} reduced={reduced} />
-        <SummaryNumber label="Chưa bán được" value={report.unsoldCount} format={(n) => String(n)} unit={`/ ${report.productCount} món`} active={seen} reduced={reduced} />
+      <dl className="mt-5 grid gap-3 sm:grid-cols-3">
+        <SummaryNumber icon="box" label="Tổng hàng trong kho" value={report.totalUnits} format={(n) => n.toLocaleString("vi-VN")} unit="sản phẩm" active={seen} reduced={reduced} />
+        <SummaryNumber icon="chart" label="Giá trị hàng tồn" value={report.totalValue} format={bigVND} active={seen} reduced={reduced} />
+        <SummaryNumber icon="clock" label="Chưa bán được" value={report.unsoldCount} format={(n) => String(n)} unit={`/ ${report.productCount} món`} active={seen} reduced={reduced} />
       </dl>
 
       {report.rows.length === 0 ? (
@@ -236,6 +247,16 @@ export default function AdminStockPanel({ report, images }: { report: StockRepor
               <Row key={row.product.id} row={row} index={index} scale={report.scale} shown={seen} reduced={reduced} active={active} onActive={setActive} />
             ))}
           </ol>
+          {report.unsoldTopCount > 0 && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-gold-soft px-4 py-3 text-sm text-gold-ink">
+              <p>
+                <span className="font-semibold tabular-nums">{report.unsoldTopCount} món</span> tồn nhiều mà chưa có lượt bán nào. Thử kích cầu bằng một mã giảm giá.
+              </p>
+              <Link href="/admin/ma-giam-gia" className="whitespace-nowrap font-semibold underline underline-offset-4 hover:text-primary-dark">
+                Tạo mã giảm giá →
+              </Link>
+            </div>
+          )}
         </>
       )}
     </div>

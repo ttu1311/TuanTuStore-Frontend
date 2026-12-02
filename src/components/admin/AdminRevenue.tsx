@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import AdminSectionHeader from "@/components/admin/AdminSectionHeader";
 import PeriodTrend from "@/components/admin/PeriodTrend";
 import RevenueBarChart from "@/components/admin/charts/RevenueBarChart";
 import { useStore } from "@/context/StoreContext";
@@ -83,29 +84,30 @@ export default function AdminRevenue() {
 
   return (
     <section aria-labelledby="revenue-title" className="mt-6 rounded-xl border border-line bg-white p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 id="revenue-title" className="font-display text-xl font-semibold text-ink">
-            Doanh thu
-          </h2>
-          <p className="mt-1 text-sm text-ink-muted">Đơn đã hoàn thành, theo ngày đặt hàng · rê chuột để xem từng kỳ</p>
-        </div>
-        <div role="group" aria-label="Xem doanh thu theo" className="flex gap-1 rounded-full bg-surface p-1">
-          {units.map((item) => (
-            <button
-              key={item.unit}
-              type="button"
-              aria-pressed={unit === item.unit}
-              onClick={() => setUnit(item.unit)}
-              className={`inline-flex min-h-9 items-center rounded-full px-4 text-sm transition-colors duration-200 ${
-                unit === item.unit ? "bg-white font-semibold text-primary shadow-sm" : "text-ink-muted hover:text-ink"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <AdminSectionHeader
+        icon="chart"
+        tone="bg-primary-soft text-primary"
+        id="revenue-title"
+        title="Doanh thu"
+        description="Đơn đã hoàn thành, theo ngày đặt hàng · rê chuột để xem từng kỳ"
+        action={
+          <div role="group" aria-label="Xem doanh thu theo" className="flex gap-1 rounded-full bg-surface p-1">
+            {units.map((item) => (
+              <button
+                key={item.unit}
+                type="button"
+                aria-pressed={unit === item.unit}
+                onClick={() => setUnit(item.unit)}
+                className={`inline-flex min-h-9 items-center rounded-full px-4 text-sm transition-colors duration-200 ${
+                  unit === item.unit ? "bg-white font-semibold text-primary shadow-sm" : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
       {total === 0 ? (
         <div className="mt-4 flex flex-col items-center gap-3 rounded-lg border border-dashed border-line bg-surface px-4 py-10 text-center">
