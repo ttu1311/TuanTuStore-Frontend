@@ -92,7 +92,7 @@ How it works:
    the "Quản trị" link in the menu; it gives no permission.
 3. `src/proxy.ts` runs on the server before every `/admin` page. Without a valid `tt_admin` cookie it redirects to
    `/dang-nhap-quan-tri` and the admin page is not sent. Editing `localStorage` no longer opens `/admin`.
-4. "Đăng xuất" in the admin header calls `POST /api/admin/logout`, which deletes both cookies in that browser. Sessions are not
+4. "Đăng xuất" (at the bottom of the admin side menu from `lg` up, in the top bar below `lg`; one at a time) calls `POST /api/admin/logout`, which deletes both cookies in that browser. Sessions are not
    stored on the server, so a session cookie copied elsewhere stays valid until it expires (at most 2 hours), unless
    `ADMIN_SESSION_SECRET` is changed (that ends every session).
 5. **Guessing passwords:** besides Turnstile, every wrong password makes **that IP address** wait longer before the next try:
