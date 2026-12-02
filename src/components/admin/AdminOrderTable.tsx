@@ -3,6 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import AdminOrderRow from "@/components/admin/AdminOrderRow";
 import { table, tableWrap, td, th } from "@/components/admin/tableStyles";
+import Icon from "@/components/ui/Icon";
 import { useStore } from "@/context/StoreContext";
 import {
   AWAITING_PAYMENT_SLUG,
@@ -40,13 +41,15 @@ export default function AdminOrderTable() {
 
   const status = orderStatusFromSlug(searchParams.get("trang-thai"));
   const awaitingPayment = searchParams.get("thanh-toan") === AWAITING_PAYMENT_SLUG;
+  // ?khach=<id tài khoản>: chỉ đơn của khách đó (từ khung "Khách hàng mua nhiều nhất" ở trang Thống kê). Không có tài khoản nào khớp thì bỏ qua.
+  const customer = users.find((user) => user.id === searchParams.get("khach")) ?? null;
 
   const counts = ordersByStatus(orders);
   const awaitingCount = orders.filter(isAwaitingPayment).length;
   const sorted = [...orders]
-    .filter((order) => (status === null || order.status === status) && (!awaitingPayment || isAwaitingPayment(order)))
+    .filter((order) => (status === null || order.status === status) && (!awaitingPayment || isAwaitingPayment(order)) && (customer === null || order.userId === customer.id))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const filtering = status !== null || awaitingPayment;
+  const filtering = status !== null || awaitingPayment || customer !== null;
 
   function chooseStatus(next: OrderStatus | null) {
     replaceParams(pathname, searchParams, (params) => {
@@ -60,6 +63,7 @@ export default function AdminOrderTable() {
     replaceParams(pathname, searchParams, (params) => {
       params.delete("trang-thai");
       params.delete("thanh-toan");
+      params.delete("khach");
     });
   }
 
@@ -101,6 +105,23 @@ export default function AdminOrderTable() {
           Chờ thanh toán <span className="tabular-nums">({awaitingCount})</span>
         </button>
       </div>
+
+      {customer && (
+        <p className="mb-4 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+          Đơn của khách:
+          <span className="inline-flex items-center gap-2 rounded-full border border-primary bg-primary-soft py-1 pl-3 pr-1 font-semibold text-primary">
+            {customer.name} · {customer.email}
+            <button
+              type="button"
+              aria-label="Bỏ lọc theo khách"
+              onClick={() => replaceParams(pathname, searchParams, (params) => params.delete("khach"))}
+              className="grid h-7 w-7 place-items-center rounded-full hover:bg-white"
+            >
+              <Icon name="x" size={14} />
+            </button>
+          </span>
+        </p>
+      )}
 
       {/* [container-type:inline-size]: cho phần chi tiết đơn dùng 100cqw = chiều rộng đang nhìn thấy của thẻ này */}
       <div className={`${tableWrap} [container-type:inline-size]`}>
