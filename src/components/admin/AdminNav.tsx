@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import Icon, { type IconName } from "@/components/ui/Icon";
 
 type NavItem = { label: string; href: string; icon: IconName };
@@ -29,11 +30,40 @@ const activeBar = "before:absolute before:inset-y-2 before:left-0 before:w-1 bef
 // Menu bên của các trang Admin (thanh ngang có thể cuộn trên màn hình nhỏ, cột dọc từ lg)
 export default function AdminNav() {
   const pathname = usePathname();
+  const listRef = useRef<HTMLUListElement>(null);
+  // Dưới lg: còn mục bị khuất ở bên phải thì hiện vệt mờ để biết kéo ngang được
+  const [moreRight, setMoreRight] = useState(false);
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const update = () => setMoreRight(list.scrollLeft + list.clientWidth < list.scrollWidth - 1);
+    // ResizeObserver chạy ngay một lần khi bắt đầu quan sát, nên không cần gọi update() riêng
+    const observer = new ResizeObserver(update);
+    observer.observe(list);
+    list.addEventListener("scroll", update, { passive: true });
+    return () => {
+      observer.disconnect();
+      list.removeEventListener("scroll", update);
+    };
+  }, []);
+
+  // Mở trang (hoặc đổi trang) thì cuộn ngang hàng menu để mục đang chọn nằm giữa tầm nhìn (chỉ cuộn hàng menu, không cuộn trang)
+  useEffect(() => {
+    const list = listRef.current;
+    const current = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !current) return;
+    const offset = current.getBoundingClientRect().left - list.getBoundingClientRect().left - (list.clientWidth - current.offsetWidth) / 2;
+    list.scrollTo({ left: list.scrollLeft + offset });
+  }, [pathname]);
 
   return (
-    <nav aria-label="Quản trị" className="px-3 pb-3 lg:flex-1 lg:overflow-y-auto lg:pb-4">
+    <nav aria-label="Quản trị" className="relative px-3 pb-3 lg:flex-1 lg:overflow-y-auto lg:pb-4">
       {/* Điện thoại: hàng cuộn ngang cắt vòng focus ở ngoài mục, nên có đệm 6px (margin âm bù lại); từ lg là cột dọc, không cắt */}
-      <ul className="-m-1.5 flex gap-1 overflow-x-auto p-1.5 lg:m-0 lg:flex-col lg:gap-5 lg:overflow-visible lg:p-0">
+      <ul
+        ref={listRef}
+        className="-m-1.5 flex gap-1 overflow-x-auto p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:m-0 lg:flex-col lg:gap-5 lg:overflow-visible lg:p-0"
+      >
         {groups.map((group, index) => {
           const titleId = group.title ? `admin-nav-group-${index}` : undefined;
           return (
@@ -69,6 +99,9 @@ export default function AdminNav() {
           );
         })}
       </ul>
+      {moreRight && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-white to-transparent lg:hidden" />
+      )}
     </nav>
   );
 }

@@ -93,6 +93,16 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           <span className="whitespace-nowrap font-semibold text-ink">Quản trị hệ thống</span>
           <span className="flex min-w-0 items-center gap-3 text-sm text-ink-muted lg:hidden">
             <span className="hidden truncate sm:inline">Quản trị viên</span>
+            <Link
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Xem cửa hàng"
+              title="Xem cửa hàng"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink transition-colors duration-200 hover:bg-surface"
+            >
+              <Icon name="external" size={20} />
+            </Link>
             <button
               type="button"
               onClick={logout}
