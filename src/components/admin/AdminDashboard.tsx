@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import AdminRevenue from "@/components/admin/AdminRevenue";
+import AdminStatCards from "@/components/admin/AdminStatCards";
 import AdminStockPanel from "@/components/admin/AdminStockPanel";
 import AdminStockShelves from "@/components/admin/AdminStockShelves";
 import OrderStatusBadge from "@/components/admin/OrderStatusBadge";
 import { table, tableWrap, td, th } from "@/components/admin/tableStyles";
 import { useStore } from "@/context/StoreContext";
 import { formatDate, formatVND } from "@/lib/format";
-import { adminOrderStatuses, orderStatusLabels, paymentStatusOf } from "@/lib/orders";
+import { adminOrderStatuses, orderStatusLabels } from "@/lib/orders";
 import { lowStockProducts, ordersByStatus, productStats, soldOutProducts, stockReport } from "@/lib/stats";
 import type { OrderStatus } from "@/types";
 
@@ -26,14 +27,8 @@ const linkStyle = "text-sm font-semibold text-primary underline-offset-4 hover:u
 
 // "Tổng quan": mọi con số đều được đếm từ dữ liệu trong localStorage
 export default function AdminDashboard() {
-  const { products, orders, users, productViews } = useStore();
+  const { products, orders, productViews } = useStore();
 
-  const completed = orders.filter((order) => order.status === "COMPLETED");
-  // Doanh thu = tổng của các đơn đã HOÀN THÀNH (COMPLETED)
-  const revenue = completed.reduce((sum, order) => sum + order.total, 0);
-  const cancelled = orders.filter((order) => order.status === "CANCELLED").length;
-  // Đơn chuyển khoản chưa nhận tiền (đơn đã hủy thì thôi)
-  const unpaid = orders.filter((order) => order.status !== "CANCELLED" && paymentStatusOf(order) === "UNPAID");
   const soldOut = soldOutProducts(products);
 
   const byStatus = ordersByStatus(orders);
@@ -47,45 +42,10 @@ export default function AdminDashboard() {
     .slice(0, 5);
   const recentOrders = [...orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
 
-  const stats: { label: string; value: string; note?: string; href?: string; alert?: boolean }[] = [
-    { label: "Tổng đơn hàng", value: String(orders.length), note: cancelled > 0 ? `${cancelled} đơn đã hủy` : undefined, href: "/admin/don-hang" },
-    { label: "Doanh thu (đơn hoàn thành)", value: formatVND(revenue), note: `${completed.length} đơn hoàn thành` },
-    {
-      label: "Chờ thanh toán (chuyển khoản)",
-      value: String(unpaid.length),
-      note: unpaid.length > 0 ? formatVND(unpaid.reduce((sum, order) => sum + order.total, 0)) : undefined,
-      href: "/admin/don-hang",
-      alert: unpaid.length > 0,
-    },
-    { label: "Tổng sản phẩm", value: String(products.length), note: soldOut.length > 0 ? `${soldOut.length} sản phẩm hết hàng` : undefined, href: "/admin/san-pham" },
-    { label: "Tổng người dùng", value: String(users.length), href: "/admin/nguoi-dung" },
-  ];
-
   return (
     <>
-      {/* 5 ô số liệu, luôn đủ hàng, không lẻ ô: 1 cột (dưới 768px); từ 768px lưới 6 phần, hai ô đầu mỗi ô 3 phần rồi ba ô sau mỗi ô
-          2 phần (hàng 2 ô + hàng 3 ô); từ 1280px cả 5 ô một hàng. Thêm hoặc bớt ô thì đổi lại các lớp col-span và số cột. */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-6 xl:grid-cols-5">
-        {stats.map((stat, index) => {
-          const body = (
-            <>
-              <p className="text-sm text-ink-muted">{stat.label}</p>
-              <p className={`mt-2 text-2xl font-bold ${stat.alert ? "text-sale" : "text-primary"}`}>{stat.value}</p>
-              {stat.note && <p className="mt-1 text-xs text-ink-muted">{stat.note}</p>}
-            </>
-          );
-          const box = `block h-full rounded-xl border border-line bg-white p-5 xl:col-span-1 ${index < 2 ? "md:col-span-3" : "md:col-span-2"}`;
-          return stat.href ? (
-            <Link key={stat.label} href={stat.href} className={`${box} transition-colors duration-200 hover:border-primary`}>
-              {body}
-            </Link>
-          ) : (
-            <div key={stat.label} className={box}>
-              {body}
-            </div>
-          );
-        })}
-      </div>
+      {/* 5 thẻ số liệu: Doanh thu là thẻ chính (rộng gấp đôi), xem AdminStatCards */}
+      <AdminStatCards />
 
       <AdminRevenue />
 
