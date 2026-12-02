@@ -1,6 +1,7 @@
 // 34 tỉnh, thành phố sau sáp nhập (Nghị quyết 202/2025/QH15, hiệu lực từ 01/7/2025).
 // Địa chỉ giao hàng có 2 cấp: Tỉnh/Thành phố → Xã/Phường/Đặc khu (không còn Quận/Huyện).
 import { simplifyText } from "@/lib/text";
+import type { Region } from "@/types";
 
 // Tên 34 tỉnh, thành phố mới (tên sau sáp nhập).
 const provinceInfo: { name: string }[] = [
@@ -39,6 +40,19 @@ const provinceInfo: { name: string }[] = [
   { name: "An Giang" },
   { name: "Cà Mau" },
 ];
+
+// 34 tỉnh chia theo miền (Bắc 15, Trung 11, Nam 8), xếp từ bắc xuống nam trong từng miền. Dùng cho lưới tỉnh ở trang Thống kê.
+// Thanh Hóa, Nghệ An, Hà Tĩnh tính là miền Trung (Bắc Trung Bộ), cùng cách gán miền với sản phẩm mẫu.
+export const provincesByRegion: Record<Region, string[]> = {
+  bac: ["Cao Bằng", "Lạng Sơn", "Tuyên Quang", "Lào Cai", "Lai Châu", "Điện Biên", "Sơn La", "Thái Nguyên", "Phú Thọ", "Bắc Ninh", "Quảng Ninh", "Hà Nội", "Hải Phòng", "Hưng Yên", "Ninh Bình"],
+  trung: ["Thanh Hóa", "Nghệ An", "Hà Tĩnh", "Quảng Trị", "Huế", "Đà Nẵng", "Quảng Ngãi", "Gia Lai", "Đắk Lắk", "Khánh Hòa", "Lâm Đồng"],
+  nam: ["Đồng Nai", "Hồ Chí Minh", "Tây Ninh", "Đồng Tháp", "Vĩnh Long", "Cần Thơ", "An Giang", "Cà Mau"],
+};
+
+// Tên ngắn trong ô nhỏ của lưới tỉnh (chỉ khi tên đầy đủ quá dài)
+export function shortProvinceName(name: string) {
+  return name === "Hồ Chí Minh" ? "TP.HCM" : name;
+}
 
 // Tên 34 tỉnh, xếp A → Z (cho danh sách chọn)
 export const provinces = provinceInfo.map((info) => info.name).sort((a, b) => a.localeCompare(b, "vi"));

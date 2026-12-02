@@ -1,9 +1,10 @@
 // Số liệu cho trang Admin (Tổng quan và Thống kê sản phẩm). Mọi con số đếm từ dữ liệu trong localStorage.
-import { provinces } from "@/data/provinces";
+import { provinces, provincesByRegion } from "@/data/provinces";
 import { isKnownProvince } from "@/lib/address";
 import { INITIAL_STOCK, LOW_STOCK } from "@/lib/cart";
 import { adminOrderStatuses } from "@/lib/orders";
 import { productProvince } from "@/lib/products";
+import { regionKeys } from "@/lib/regions";
 import type { Order, OrderStatus, Product, Region, User } from "@/types";
 
 export type ProductStat = {
@@ -418,4 +419,149 @@ export function trendSummary(orders: Order[], valueOf: (order: Order) => number,
   const previous = sum(today - 2 * TREND_DAYS + 1, today - TREND_DAYS);
   const daily = Array.from({ length: SPARK_DAYS }, (_, index) => perDay.get(today - SPARK_DAYS + 1 + index) ?? 0);
   return { daily, current, previous, change: periodChange(current, previous) };
+}
+
+// ---------- Trang Thống kê: kỳ xem, tóm tắt kèm so sánh, theo miền, lưới tỉnh ----------
+
+// ?ky=7|30|90|tat-ca. Giá trị lạ hoặc không có thì về 30 ngày.
+export function rangeFromParam(value: string | null): RangeDays {
+  if (value === "7") return 7;
+  if (value === "90") return 90;
+  if (value === "tat-ca") return null;
+  return 30;
+}
+
+export function rangeToParam(days: RangeDays) {
+  return days === null ? "tat-ca" : String(days);
+}
+
+// Ngày "YYYY-MM-DD" của số ngày n (xem dayNumber)
+export function dayKeyOfNumber(n: number) {
+  return keyFromNumber(n);
+}
+
+// "03/11 – 02/12/2026" (khác năm thì ghi năm ở cả hai đầu)
+export function formatDayRange(from: number, to: number) {
+  const a = keyFromNumber(from);
+  const b = keyFromNumber(to);
+  const full = (key: string) => `${shortDay(key)}/${key.slice(0, 4)}`;
+  return a.slice(0, 4) === b.slice(0, 4) ? `${shortDay(a)} – ${full(b)}` : `${full(a)} – ${full(b)}`;
+}
+
+// Chia khoảng [from, to] thành tối đa maxPoints nhóm ngày liên tiếp và cộng giá trị của từng nhóm (cho đường xu hướng nhỏ)
+export function periodSeries(orders: Order[], from: number, to: number, valueOf: (order: Order) => number, maxPoints = 40): number[] {
+  const days = Math.max(1, to - from + 1);
+  const size = Math.ceil(days / maxPoints);
+  const buckets = Array.from({ length: Math.ceil(days / size) }, () => 0);
+  for (const order of orders) {
+    const day = dayNumber(dayKey(order.createdAt));
+    if (day < from || day > to) continue;
+    buckets[Math.floor((day - from) / size)] += valueOf(order);
+  }
+  return buckets;
+}
+
+export type SalesSummary = ReturnType<typeof salesSummary>;
+
+export type SalesOverview = {
+  from: number;
+  to: number;
+  previous: { from: number; to: number } | null; // khoảng liền trước cùng độ dài; null khi xem "Tất cả"
+  current: SalesSummary;
+  before: SalesSummary | null;
+  series: { revenue: number[]; orders: number[]; items: number[]; average: number[] };
+  changes: { revenue: PeriodChange; orders: PeriodChange; items: PeriodChange; average: PeriodChange } | null;
+};
+
+// Doanh số, số đơn, sản phẩm đã bán, giá trị trung bình mỗi đơn của kỳ đang xem, so với kỳ liền trước cùng độ dài.
+// Quy tắc như salesSummary: mọi đơn trừ đơn đã hủy, theo ngày đặt hàng giờ Việt Nam.
+export function salesOverview(orders: Order[], days: RangeDays, now = new Date()): SalesOverview {
+  const { from, to } = rangeBounds(orders, days, now);
+  const current = salesSummary(ordersBetween(orders, from, to));
+  const live = (order: Order) => order.status !== "CANCELLED";
+  const revenue = periodSeries(orders, from, to, (order) => (live(order) ? order.total : 0));
+  const count = periodSeries(orders, from, to, (order) => (live(order) ? 1 : 0));
+  const items = periodSeries(orders, from, to, (order) => (live(order) ? order.items.reduce((sum, item) => sum + item.quantity, 0) : 0));
+  const series = { revenue, orders: count, items, average: revenue.map((value, index) => (count[index] > 0 ? Math.round(value / count[index]) : 0)) };
+  if (days === null) return { from, to, previous: null, current, before: null, series, changes: null };
+  const previous = { from: from - days, to: from - 1 };
+  const before = salesSummary(ordersBetween(orders, previous.from, previous.to));
+  return {
+    from,
+    to,
+    previous,
+    current,
+    before,
+    series,
+    changes: {
+      revenue: periodChange(current.revenue, before.revenue),
+      orders: periodChange(current.orders, before.orders),
+      items: periodChange(current.items, before.items),
+      average: periodChange(current.average, before.average),
+    },
+  };
+}
+
+export type RegionSale = {
+  region: Region;
+  sold: number; // số lượng đã đặt, không tính đơn hủy
+  revenue: number; // tiền hàng trong các đơn đã hoàn thành
+  products: number; // số sản phẩm của miền
+};
+
+// Đã bán theo miền (Bắc, Trung, Nam) từ thống kê từng sản phẩm của kỳ đang xem
+export function regionBreakdown(stats: ProductStat[]): RegionSale[] {
+  return regionKeys.map((region) => {
+    const own = stats.filter((stat) => stat.product.region === region);
+    return {
+      region,
+      sold: own.reduce((sum, stat) => sum + stat.sold, 0),
+      revenue: own.reduce((sum, stat) => sum + stat.revenue, 0),
+      products: own.length,
+    };
+  });
+}
+
+export type HeatLevel = 0 | 1 | 2 | 3 | 4 | 5; // 0 = chưa bán được; 1 (nhạt) … 5 (đậm) theo doanh thu so với tỉnh cao nhất
+
+export type ProvinceCell = {
+  province: string;
+  region: Region;
+  revenue: number;
+  quantity: number;
+  orders: number;
+  level: HeatLevel;
+};
+
+export function heatLevel(revenue: number, max: number, sold: boolean): HeatLevel {
+  if (!sold) return 0;
+  const ratio = max > 0 ? revenue / max : 0;
+  if (ratio > 0.8) return 5;
+  if (ratio > 0.6) return 4;
+  if (ratio > 0.4) return 3;
+  if (ratio > 0.2) return 2;
+  return 1;
+}
+
+// Đủ 34 tỉnh chia theo miền, mỗi tỉnh một ô kèm mức màu theo doanh thu (từ provinceSales). Món đã xóa khỏi cửa hàng
+// (không rõ xuất xứ) không có ô nào: trả riêng trong `unknown`.
+export function provinceGrid(sales: ProvinceSale[]) {
+  const byName = new Map(sales.map((row) => [row.province, row]));
+  const max = Math.max(0, ...sales.filter((row) => isKnownProvince(row.province)).map((row) => row.revenue));
+  const groups = regionKeys.map((region) => ({
+    region,
+    cells: provincesByRegion[region].map((province): ProvinceCell => {
+      const row = byName.get(province);
+      const sold = (row?.quantity ?? 0) > 0;
+      return {
+        province,
+        region,
+        revenue: row?.revenue ?? 0,
+        quantity: row?.quantity ?? 0,
+        orders: row?.orders ?? 0,
+        level: heatLevel(row?.revenue ?? 0, max, sold),
+      };
+    }),
+  }));
+  return { groups, unknown: byName.get(UNKNOWN_PROVINCE) ?? null };
 }
