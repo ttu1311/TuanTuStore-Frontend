@@ -193,7 +193,7 @@ export function isHighlyRated(product: Product, { ratings }: CollectionContext) 
   return rating !== undefined && rating.count >= HIGH_RATING_MIN_REVIEWS && rating.average >= HIGH_RATING_MIN;
 }
 
-// Sắp hết hàng: còn từ 1 đến LOW_STOCK; cùng điều kiện với nhãn "Chỉ còn N" trên thẻ
+// Còn ít hàng (từ 1 đến LOW_STOCK): thẻ sản phẩm hiện dòng "Chỉ còn N"
 export function isLowStock(product: Product) {
   return product.stock > 0 && product.stock <= LOW_STOCK;
 }
@@ -217,7 +217,7 @@ export function hasGeographicIndication(product: Product) {
   return findBrand(product.brand)?.kind === "Chỉ dẫn địa lý";
 }
 
-export type CollectionId = "ban-chay" | "hang-moi" | "danh-gia-cao" | "sap-het" | "qua-bieu" | "an-vat" | "tru-danh";
+export type CollectionId = "ban-chay" | "hang-moi" | "danh-gia-cao" | "qua-bieu" | "an-vat" | "tru-danh";
 
 // Thứ tự hiển thị. `includes` quyết định sản phẩm có thuộc bộ sưu tập không; `hint` là chú thích hiện khi rê chuột / focus vào ô.
 export const productCollections: {
@@ -229,7 +229,6 @@ export const productCollections: {
   { id: "ban-chay", label: "Bán chạy", includes: isBestSellerPick },
   { id: "hang-moi", label: "Hàng mới về", includes: isNewArrival },
   { id: "danh-gia-cao", label: "Được đánh giá cao", includes: isHighlyRated },
-  { id: "sap-het", label: "Sắp hết hàng", includes: isLowStock },
   { id: "qua-bieu", label: "Quà biếu", includes: isGiftPick },
   { id: "an-vat", label: findOccasion(SNACK_OCCASION_ID)?.label ?? "Ăn vặt", includes: isSnack },
   { id: "tru-danh", label: "Đặc sản trứ danh", hint: "Sản phẩm mang chỉ dẫn địa\u00a0lý được Nhà\u00a0nước bảo\u00a0hộ", includes: hasGeographicIndication },

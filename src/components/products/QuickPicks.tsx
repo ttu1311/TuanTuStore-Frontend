@@ -9,7 +9,6 @@ const looks: Record<CollectionId, { icon: IconName; tile: string }> = {
   "ban-chay": { icon: "flame", tile: "bg-primary-soft text-primary-dark" },
   "hang-moi": { icon: "sparkles", tile: "bg-che-soft text-che" },
   "danh-gia-cao": { icon: "star", tile: "bg-gold-soft text-gold-ink" },
-  "sap-het": { icon: "hourglass", tile: "bg-gold-soft text-gold-ink" },
   "qua-bieu": { icon: "gift", tile: "bg-sale/10 text-sale" },
   "an-vat": { icon: "cookie", tile: "bg-brown-soft text-brown" },
   "tru-danh": { icon: "award", tile: "bg-che-soft text-che" },
@@ -20,8 +19,8 @@ const HINT_WIDTH = 256; // px, bằng w-64 của khung chú thích
 // Hàng "Gợi ý nhanh" ở đầu danh sách sản phẩm: mỗi bộ sưu tập một chip kèm số sản phẩm (tính ở collectionOptions,
 // src/lib/products.ts; bộ rỗng không có mặt). Chỉ chọn một bộ một lúc; bấm lại chip đang chọn thì bỏ.
 // Luôn chỉ MỘT hàng, không xuống dòng (không để một ô lẻ ở hàng dưới); hết chỗ thì cuộn ngang trong hàng.
-// Điện thoại: chip cao, số sản phẩm ở dòng dưới tên. Từ md: chip gọn một dòng "Bán chạy · 6", biểu tượng nhỏ không nền (đủ 7 ô vừa khung rộng nhất);
-// khi hàng còn bị khuất thì mép đó mờ dần và có nút mũi tên cho chuột (bàn phím Tab qua chip thì hàng tự cuộn theo).
+// Số sản phẩm nằm dưới tên. Từ md: chip thấp hơn một chút và giãn đều cho đầy hàng (tối đa 16rem mỗi ô); đủ 6 ô vừa khung rộng nhất.
+// Khi hàng còn bị khuất thì mép đó mờ dần và có nút mũi tên cho chuột (bàn phím Tab qua chip thì hàng tự cuộn theo).
 // Bộ có `hint` hiện chú thích khi rê chuột hoặc focus (Esc để đóng). Khung chú thích nằm NGOÀI hàng cuộn ngang để không bị cắt,
 // vị trí đo theo chip và giữ trong bề ngang của khối.
 export default function QuickPicks({
@@ -94,14 +93,14 @@ export default function QuickPicks({
             measureRow();
             if (tip && anchorRef.current) showTip(tip.id, anchorRef.current);
           }}
-          className="-mx-4 flex scroll-px-4 gap-2.5 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:-mx-1 md:scroll-px-14 md:gap-1.5 md:px-1 [&::-webkit-scrollbar]:hidden"
+          className="-mx-4 flex scroll-px-4 gap-2.5 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:-mx-1 md:scroll-px-14 md:gap-2 md:px-1 [&::-webkit-scrollbar]:hidden"
         >
           {loading
-            ? [1, 2, 3].map((n) => <li key={n} aria-hidden="true" className="h-[3.75rem] w-44 shrink-0 animate-pulse rounded-2xl bg-line/60 motion-reduce:animate-none md:h-11 md:rounded-xl" />)
+            ? [1, 2, 3].map((n) => <li key={n} aria-hidden="true" className="h-[3.75rem] w-44 shrink-0 animate-pulse rounded-2xl bg-line/60 motion-reduce:animate-none md:h-14" />)
             : options.map(({ id, label, hint, count }) => {
                 const on = selected === id;
                 return (
-                  <li key={id} className="relative shrink-0">{/* relative: giữ chữ sr-only của chip khuất nằm trong hàng cuộn, không nới rộng trang */}
+                  <li key={id} className="shrink-0 md:max-w-64 md:grow">
                     <button
                       type="button"
                       aria-pressed={on}
@@ -118,27 +117,16 @@ export default function QuickPicks({
                         onBlur: hideTip,
                         onKeyDown: (event: React.KeyboardEvent) => event.key === "Escape" && hideTip(),
                       })}
-                      className={`flex h-[3.75rem] items-center gap-3 whitespace-nowrap rounded-2xl border-2 pl-2 pr-5 text-left transition-colors duration-200 md:h-11 md:gap-1.5 md:rounded-xl md:border md:px-2.5 ${
+                      className={`flex h-[3.75rem] w-full items-center gap-3 whitespace-nowrap rounded-2xl border-2 pl-2 pr-5 text-left transition-colors duration-200 md:h-14 md:gap-2.5 md:pr-3 ${
                         on ? "border-primary bg-primary-soft" : "border-line bg-white hover:border-primary/60"
                       }`}
                     >
-                      <span
-                        aria-hidden="true"
-                        className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl md:h-4 md:w-4 md:rounded-none md:bg-transparent ${
-                          on ? "bg-primary text-white md:text-primary-dark" : looks[id].tile
-                        }`}
-                      >
-                        <Icon name={on ? "check" : looks[id].icon} size={22} className="md:h-4 md:w-4" />
+                      <span aria-hidden="true" className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${on ? "bg-primary text-white" : looks[id].tile}`}>
+                        <Icon name={on ? "check" : looks[id].icon} size={22} />
                       </span>
-                      <span className="md:flex md:items-baseline md:gap-1 md:text-sm">
+                      <span>
                         <span className={`block font-semibold leading-tight ${on ? "text-primary-dark" : "text-ink"}`}>{label}</span>
-                        <span className="mt-0.5 block text-sm leading-tight tabular-nums text-ink-muted md:mt-0">
-                          <span aria-hidden="true" className="hidden md:inline">
-                            ·{" "}
-                          </span>
-                          {count}
-                          <span className="md:sr-only"> sản phẩm</span>
-                        </span>
+                        <span className="mt-0.5 block text-sm leading-tight tabular-nums text-ink-muted">{count} sản phẩm</span>
                       </span>
                     </button>
                   </li>
