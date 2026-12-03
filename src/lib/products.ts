@@ -212,33 +212,41 @@ export function isSnack(product: Product) {
   return (product.occasions ?? []).includes(SNACK_OCCASION_ID);
 }
 
-// Chỉ dẫn địa lý: thương hiệu của sản phẩm thuộc loại "Chỉ dẫn địa lý" trong danh mục thương hiệu (src/data/brands.ts)
+// "Đặc sản trứ danh": thương hiệu của sản phẩm thuộc loại "Chỉ dẫn địa lý" trong danh mục thương hiệu (src/data/brands.ts)
 export function hasGeographicIndication(product: Product) {
   return findBrand(product.brand)?.kind === "Chỉ dẫn địa lý";
 }
 
-export type CollectionId = "ban-chay" | "hang-moi" | "danh-gia-cao" | "sap-het" | "qua-bieu" | "an-vat" | "chi-dan-dia-ly";
+export type CollectionId = "ban-chay" | "hang-moi" | "danh-gia-cao" | "sap-het" | "qua-bieu" | "an-vat" | "tru-danh";
 
-// Thứ tự hiển thị. `includes` quyết định sản phẩm có thuộc bộ sưu tập không.
-export const productCollections: { id: CollectionId; label: string; includes: (product: Product, context: CollectionContext) => boolean }[] = [
+// Thứ tự hiển thị. `includes` quyết định sản phẩm có thuộc bộ sưu tập không; `hint` là chú thích hiện khi rê chuột / focus vào ô.
+export const productCollections: {
+  id: CollectionId;
+  label: string;
+  hint?: string;
+  includes: (product: Product, context: CollectionContext) => boolean;
+}[] = [
   { id: "ban-chay", label: "Bán chạy", includes: isBestSellerPick },
   { id: "hang-moi", label: "Hàng mới về", includes: isNewArrival },
   { id: "danh-gia-cao", label: "Được đánh giá cao", includes: isHighlyRated },
   { id: "sap-het", label: "Sắp hết hàng", includes: isLowStock },
-  { id: "qua-bieu", label: "Hợp làm quà biếu", includes: isGiftPick },
+  { id: "qua-bieu", label: "Quà biếu", includes: isGiftPick },
   { id: "an-vat", label: findOccasion(SNACK_OCCASION_ID)?.label ?? "Ăn vặt", includes: isSnack },
-  { id: "chi-dan-dia-ly", label: "Chỉ dẫn địa lý", includes: hasGeographicIndication },
+  { id: "tru-danh", label: "Đặc sản trứ danh", hint: "Sản phẩm mang chỉ dẫn địa\u00a0lý được Nhà\u00a0nước bảo\u00a0hộ", includes: hasGeographicIndication },
 ];
+
+// Tên cũ trên địa chỉ trang, vẫn đọc được để link đã lưu hay chia sẻ không hỏng
+const legacyCollectionIds = new Map<string, CollectionId>([["chi-dan-dia-ly", "tru-danh"]]);
 
 // ?bo-suu-tap= -> id bộ sưu tập; giá trị lạ thì null
 export function parseCollectionParam(value: string | null | undefined): CollectionId | null {
-  return productCollections.find((collection) => collection.id === value)?.id ?? null;
+  return legacyCollectionIds.get(value ?? "") ?? productCollections.find((collection) => collection.id === value)?.id ?? null;
 }
 
 // Các bộ sưu tập CÓ sản phẩm, kèm số sản phẩm (tính trên cả cửa hàng, như số đếm ở bộ lọc bên trái). Bộ nào rỗng thì không có mặt.
 export function collectionOptions(products: Product[], context: CollectionContext) {
   return productCollections
-    .map(({ id, label, includes }) => ({ id, label, count: products.filter((product) => includes(product, context)).length }))
+    .map(({ id, label, hint, includes }) => ({ id, label, hint, count: products.filter((product) => includes(product, context)).length }))
     .filter((option) => option.count > 0);
 }
 

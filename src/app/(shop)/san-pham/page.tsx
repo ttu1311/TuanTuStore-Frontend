@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 // Từ khóa và bộ lọc nằm trên địa chỉ trang và do ProductListing đọc (useSearchParams), nên trang không cần đọc searchParams
 // và KHÔNG đặt key theo từ khóa: tìm từ khóa mới ở header không làm mất các bộ lọc đang chọn.
-// Địa chỉ: ?q=<từ khóa> (ô tìm kiếm ở header), ?bo-suu-tap=ban-chay|hang-moi|danh-gia-cao|sap-het|qua-bieu|an-vat|chi-dan-dia-ly ("Gợi ý nhanh"),
+// Địa chỉ: ?q=<từ khóa> (ô tìm kiếm ở header), ?bo-suu-tap=ban-chay|hang-moi|danh-gia-cao|sap-het|qua-bieu|an-vat|tru-danh ("Gợi ý nhanh"),
 // ?region=bac (lặp được: tab miền ở trang chủ, nút miền trong bộ lọc),
 // ?province=Cà Mau (lặp được: hành trình đặc sản), ?sort=price-asc|price-desc,
 // ?price=under-100|100-300|over-300 (mức gợi ý) | min:max (tự nhập, đồng; xem src/lib/priceFilter.ts; link cũ 100-200 và over-200 vẫn dùng được).
@@ -42,7 +42,7 @@ export default function ProductListingPage() {
           </nav>
           <h1 className="mt-3 font-display text-3xl font-semibold leading-tight text-ink md:text-title">Tất cả sản phẩm</h1>
           <p className="mt-3 max-w-[560px] text-ink-muted [text-wrap:pretty]">
-            Đặc sản chọn lọc từ ba miền Bắc, Trung, Nam: chọn một miền để đi dọc đất nước qua từng hương vị.
+            Đặc sản chọn lọc từ ba miền Bắc, Trung, Nam, có nguồn gốc rõ ràng và đóng&nbsp;gói cẩn&nbsp;thận.
           </p>
         </div>
       </div>
