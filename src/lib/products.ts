@@ -115,7 +115,7 @@ function compareBySales(sold: Map<string, number>, views: Record<string, number>
     a.name.localeCompare(b.name, "vi");
 }
 
-// "Sản phẩm bán chạy" ở trang chủ: 8 món còn hàng, theo thứ tự trên. Cửa hàng chưa bán được gì thì danh sách vẫn đầy
+// Món còn hàng theo thứ tự bán chạy ở trên, tối đa 8 (trang chủ: món tiêu biểu từng miền và các kệ sản phẩm). Cửa hàng chưa bán được gì thì danh sách vẫn đầy
 // (theo lượt xem rồi món mới), nhưng chưa món nào có nhãn "Top" (xem topSellerRanks).
 export function getBestSellers(products: Product[], sold: Map<string, number>, views: Record<string, number>) {
   return products
@@ -247,6 +247,25 @@ export function collectionOptions(products: Product[], context: CollectionContex
   return productCollections
     .map(({ id, label, hint, includes }) => ({ id, label, hint, count: products.filter((product) => includes(product, context)).length }))
     .filter((option) => option.count > 0);
+}
+
+// Các món của một bộ sưu tập để bày ở trang chủ: đúng điều kiện của "Gợi ý nhanh", chỉ món còn hàng,
+// theo thứ tự bán chạy (compareBySales), tối đa `limit` món. Món có id trong `seen` (đã bày ở khối phía trên) xếp sau,
+// chỉ dùng khi không đủ món khác.
+export function collectionShelf(
+  products: Product[],
+  id: CollectionId,
+  context: CollectionContext,
+  sold: Map<string, number>,
+  views: Record<string, number>,
+  limit: number,
+  seen: Set<string> = new Set()
+) {
+  const members = products.filter((product) => product.stock > 0 && matchesCollection(product, id, context));
+  const ranked = [false, true].flatMap((shown) =>
+    members.filter((product) => seen.has(product.id) === shown).sort(compareBySales(sold, views))
+  );
+  return ranked.slice(0, limit);
 }
 
 // null = không chọn bộ sưu tập nào, giữ mọi sản phẩm

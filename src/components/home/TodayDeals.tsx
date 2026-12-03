@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import DealCard from "@/components/home/DealCard";
+import { useCardStats } from "@/components/home/useCardStats";
+import CatalogCardSkeleton from "@/components/product/CatalogCardSkeleton";
+import CatalogProductCard from "@/components/product/CatalogProductCard";
 import Icon from "@/components/ui/Icon";
-import { useStore } from "@/context/StoreContext";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { discountPercent } from "@/lib/products";
 
@@ -12,15 +13,17 @@ const MAX_DEALS = 5; // một hàng 5 món, hiện 4 món cùng lúc (máy tính
 
 // Chiều rộng của mỗi ô trong MỘT hàng cuộn ngang (khoảng cách gap-3 trên điện thoại, gap-5 từ 640px):
 // điện thoại ~72% bề ngang (lộ một phần thẻ kế tiếp để gợi ý vuốt), từ 640px hiện 2 thẻ, từ 1024px hiện 4 thẻ.
-const cellClass = "w-[72%] shrink-0 snap-start sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-3.75rem)/4)]";
+const cellClass = "flex w-[68%] shrink-0 snap-start flex-col sm:w-[calc((100%-1.25rem)/2)] md:w-[calc((100%-2.5rem)/3)] lg:w-[calc((100%-3.75rem)/4)]";
 
-// "Sản phẩm đang khuyến mãi" ở trang chủ, ngay dưới banner: mọi sản phẩm đang giảm giá, tức là có "Giá cũ" lớn hơn giá hiện tại
+const cardSizes = "(min-width: 1024px) 270px, (min-width: 768px) 30vw, (min-width: 640px) 45vw, 68vw";
+
+// "Sản phẩm đang khuyến mãi" ở trang chủ, trên dải nền cam đậm: mọi sản phẩm đang giảm giá, tức là có "Giá cũ" lớn hơn giá hiện tại
 // (Admin nhập "Giá cũ" ở form sản phẩm là món đó tự vào đây, xóa "Giá cũ" là món đó tự ra). Giảm nhiều nhất xếp trước,
 // bằng nhau thì giá thấp trước. Món hết hàng không đưa vào. Không món nào giảm giá thì cả khối biến mất.
 // Một hàng duy nhất tối đa 5 món: nhiều hơn số thẻ hiện được thì có hai mũi tên ở hai bên (từ 640px), mỗi lần bấm sang một thẻ;
 // trên điện thoại vuốt ngang. Thẻ hiện lần lượt (mỗi thẻ trễ hơn thẻ trước 60ms) khi khối được cuộn tới.
 export default function TodayDeals() {
-  const { isReady, products } = useStore();
+  const { isReady, products, cardProps } = useCardStats();
   const reducedMotion = useReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -80,10 +83,10 @@ export default function TodayDeals() {
 
   if (!hasSection) return null;
 
-  // Lớp ngoài của mỗi thẻ làm hiệu ứng hiện lên; hiệu ứng nhấc lên khi rê chuột nằm ở thẻ bên trong (DealCard),
+  // Lớp ngoài của mỗi thẻ làm hiệu ứng hiện lên; hiệu ứng nhấc lên khi rê chuột nằm ở thẻ bên trong,
   // vì animation giữ nguyên vị trí cuối sẽ chặn mọi transform đặt trên cùng phần tử.
   const enter = (index: number) => ({
-    className: shown ? "animate-fade-up" : "opacity-0",
+    className: shown ? "motion-safe:animate-fade-up" : "motion-safe:opacity-0",
     style: { animationDelay: `${index * 60}ms` },
   });
 
@@ -92,32 +95,20 @@ export default function TodayDeals() {
       ref={sectionRef}
       id="san-pham-khuyen-mai"
       aria-labelledby="deals-title"
-      className="relative overflow-clip rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-6 lg:p-8"
+      className="relative overflow-clip rounded-3xl bg-primary-dark p-4 sm:p-6 lg:p-10"
     >
-      {/* Điểm nhấn: dải màu mảnh ở mép trên và một vệt sáng mờ ở góc (trang trí, không mang nội dung) */}
-      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-gold to-primary/10" />
-      <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-primary/10 blur-3xl" />
-
-      <div className="relative mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 sm:mb-8">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 text-white sm:mb-7">
         <div>
-          <p className="mb-3 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.2em] text-primary">
-            <span className="h-0.5 w-10 rounded-full bg-primary" aria-hidden="true" />
-            Giá tốt
-          </p>
-          <h2 id="deals-title" className="font-display text-3xl/[1.2] font-bold text-ink sm:text-4xl/[1.2]">
+          <h2 id="deals-title" className="font-display text-3xl/[1.2] font-bold md:text-title/[1.2]">
             Sản phẩm đang khuyến mãi
           </h2>
+          <p className="mt-2 min-h-[1.625rem]">{isReady && `${allDeals.length} món đang giảm, nhiều nhất ${discountPercent(allDeals[0])}%.`}</p>
         </div>
-        {isReady && (
-          <div className="flex items-center gap-4">
-            <p className="rounded-full bg-primary-soft px-3.5 py-1.5 text-sm font-semibold text-primary">{allDeals.length} món đang giảm</p>
-            {/* Trang /san-pham chưa có bộ lọc hay sắp xếp theo giảm giá, nên liên kết tới danh sách đầy đủ */}
-            <Link href="/san-pham" className="inline-flex min-h-11 items-center gap-1 font-semibold text-primary hover:underline">
-              Xem tất cả
-              <Icon name="arrow" size={16} />
-            </Link>
-          </div>
-        )}
+        {/* Trang /san-pham chưa có bộ lọc hay sắp xếp theo giảm giá, nên liên kết tới danh sách đầy đủ */}
+        <Link href="/san-pham" className="inline-flex min-h-11 items-center gap-1.5 font-semibold underline decoration-white/40 decoration-2 underline-offset-[6px] hover:decoration-white focus-visible:outline-white">
+          Xem tất cả sản phẩm
+          <Icon name="arrow" size={16} />
+        </Link>
       </div>
 
       {/* Một hàng cuộn ngang có scroll-snap. Hai mũi tên nằm ở hai mép hàng (từ 640px); điện thoại thì vuốt.
@@ -128,7 +119,7 @@ export default function TodayDeals() {
           role="region"
           tabIndex={0}
           aria-label="Danh sách món đang giảm giá"
-          className="relative -mx-4 -mb-8 -mt-3 snap-x snap-mandatory overflow-x-auto scroll-px-4 pb-8 pt-3 [scrollbar-width:none] sm:-mx-2 sm:scroll-px-2 sm:px-2 [&::-webkit-scrollbar]:hidden"
+          className="relative -mx-4 -my-2 snap-x snap-mandatory overflow-x-auto scroll-px-4 py-2 [scrollbar-width:none] focus-visible:-outline-offset-2 focus-visible:outline-white sm:-mx-2 sm:scroll-px-2 sm:px-2 [&::-webkit-scrollbar]:hidden"
         >
           <ul className="flex gap-3 px-4 sm:gap-5 sm:px-0">
             {isReady
@@ -136,13 +127,13 @@ export default function TodayDeals() {
                   const effect = enter(index);
                   return (
                     <li key={product.id} className={`${cellClass} ${effect.className}`} style={effect.style}>
-                      <DealCard product={product} />
+                      <CatalogProductCard {...cardProps(product)} imageSizes={cardSizes} showSaving />
                     </li>
                   );
                 })
               : [1, 2, 3, 4].map((n) => (
                   <li key={n} className={cellClass} aria-hidden="true">
-                    <DealCardSkeleton />
+                    <CatalogCardSkeleton />
                   </li>
                 ))}
           </ul>
@@ -165,20 +156,4 @@ export default function TodayDeals() {
 
 // Mũi tên ở mép hàng, ngang tầm ảnh sản phẩm. Hết món ở phía đó thì mờ đi và không bấm được.
 const arrowButton =
-  "absolute top-[30%] z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white text-ink shadow-card transition-colors duration-200 enabled:hover:bg-primary enabled:hover:text-white disabled:cursor-default disabled:opacity-30 sm:inline-flex";
-
-// Khung xám giữ chỗ có kích thước gần bằng DealCard, hiển thị trong lúc sản phẩm tải từ localStorage
-function DealCardSkeleton() {
-  return (
-    <div className="rounded-xl border border-line bg-white p-3">
-      <div className="aspect-square w-full animate-pulse rounded-lg bg-surface" />
-      <div className="space-y-3 pt-3">
-        <div className="h-3 w-1/2 rounded bg-surface" />
-        <div className="h-10 w-full rounded bg-surface" />
-        <div className="h-6 w-2/3 rounded bg-surface" />
-        <div className="h-5 w-1/2 rounded-full bg-surface" />
-        <div className="h-12 w-full rounded-md bg-surface" />
-      </div>
-    </div>
-  );
-}
+  "absolute top-[30%] z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white text-ink shadow-card transition-colors duration-200 enabled:hover:bg-primary enabled:hover:text-white focus-visible:outline-white disabled:cursor-default disabled:opacity-30 sm:inline-flex";

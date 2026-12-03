@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import GiftBoxArt from "@/components/home/GiftBoxArt";
 import Icon from "@/components/ui/Icon";
+import { btnBase, btnPrimary } from "@/components/ui/buttons";
 import { useStore } from "@/context/StoreContext";
 import { occasions } from "@/data/occasions";
 import { ANY, budgets, unavailableReason, type BoxCriteria, type BudgetId } from "@/lib/giftBox";
@@ -17,8 +19,9 @@ const optionBase = "flex min-h-[5.5rem] w-full flex-col items-start justify-cent
 const optionHover = "hover:-translate-y-1 hover:border-primary hover:bg-primary-soft hover:shadow-card";
 const noCriteria: BoxCriteria = { occasion: ANY, budget: ANY };
 
-// "Ghép hộp quà ba miền" ở trang chủ: 2 câu hỏi (dịp, ngân sách) rồi chuyển sang /hop-qua với hộp đã ghép sẵn
-// (mỗi miền một món hợp nhất, khách đổi từng ô được). Toàn bộ phần chọn món nằm ở trang Hộp quà.
+// "Ghép hộp quà ba miền" ở trang chủ: bên trái là hình ba ô quà và nút "Ghép hộp quà" (mở /hop-qua), bên phải là 2 câu hỏi
+// (dịp, ngân sách) để chuyển sang /hop-qua với hộp đã ghép sẵn (mỗi miền một món hợp nhất, khách đổi từng ô được).
+// Toàn bộ phần chọn món nằm ở trang Hộp quà.
 export default function GiftBoxStarter() {
   const router = useRouter();
   const { isReady, products } = useStore();
@@ -60,22 +63,21 @@ export default function GiftBoxStarter() {
     <section
       id="ghep-hop-qua"
       aria-labelledby="gift-box-title"
-      className="relative overflow-clip rounded-2xl border border-gold-light/50 bg-gradient-to-br from-gold-soft via-white to-primary-soft p-5 sm:p-8 lg:p-10"
+      className="grid grid-cols-[minmax(0,1fr)] overflow-clip rounded-3xl border border-gold-light/50 bg-gold-soft lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
     >
-      {/* Hai vòng sáng trang trí (không mang nội dung) */}
-      <span aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-gold-light/40 blur-3xl" />
-      <span aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-primary/10 blur-3xl" />
+      <div className="flex flex-col items-start justify-center p-5 sm:p-8 lg:p-10">
+        <GiftBoxArt />
+        <h2 id="gift-box-title" className="mt-6 font-display text-3xl/[1.2] font-bold text-ink md:text-title/[1.2]">
+          Ghép hộp quà ba miền
+        </h2>
+        <p className="mt-2 max-w-[28rem] text-ink-muted">Mỗi miền một món trong cùng một hộp. Tự chọn, hoặc trả lời 2 câu để được ghép sẵn.</p>
+        <Link href="/hop-qua" className={`${btnBase} ${btnPrimary} mt-5`}>
+          <Icon name="gift" size={18} />
+          Ghép hộp quà
+        </Link>
+      </div>
 
-      <div className="relative flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2 id="gift-box-title" className="font-display text-3xl/[1.2] font-bold text-ink md:text-4xl/[1.2]">
-            Ghép hộp quà ba miền
-          </h2>
-          <p className="mt-2 max-w-[38rem] text-ink-muted">
-            Trả lời 2 câu, mình ghép sẵn mỗi miền một món hợp nhất. Bạn đổi món nào cũng được.
-          </p>
-        </div>
-
+      <div className="m-2 flex flex-col rounded-2xl bg-white p-4 sm:m-3 sm:p-6 lg:p-8">
         {/* Tiến độ: hai chặng, chặng đã xong có dấu ✓ */}
         <ol aria-label="Tiến độ" className="flex items-center gap-2 text-sm">
           {steps.map((item, index) => {
@@ -86,7 +88,7 @@ export default function GiftBoxStarter() {
                 key={item.short}
                 aria-current={current ? "step" : undefined}
                 className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 font-medium ${
-                  current ? "bg-primary text-white" : done ? "bg-primary-soft text-primary" : "bg-white text-ink-muted"
+                  current ? "bg-primary text-white" : done ? "bg-primary-soft text-primary" : "bg-surface text-ink-muted"
                 }`}
               >
                 {done ? <Icon name="check" size={14} /> : <span aria-hidden="true">{index + 1}</span>}
@@ -95,68 +97,61 @@ export default function GiftBoxStarter() {
             );
           })}
         </ol>
-      </div>
 
-      <div key={step} className="relative mt-8 animate-fade-up">
-        <h3 ref={headingRef} tabIndex={-1} className="font-display text-2xl font-semibold text-ink outline-none">
-          {steps[step].title}
-        </h3>
+        <div key={step} className="mt-5 animate-fade-up">
+          <h3 ref={headingRef} tabIndex={-1} className="font-display text-2xl font-semibold text-ink outline-none">
+            {steps[step].title}
+          </h3>
 
-        {step === 0 && (
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {occasions.map((item) => {
-              // Bước 1 chưa có ngân sách nên chỉ khóa dịp không còn món nào
-              const locked = lockReason({ occasion: item.id });
-              return (
-                <OptionCard
-                  key={item.id}
-                  label={item.label}
-                  hint={item.description}
-                  selected={occasion === item.id}
-                  unavailable={locked}
-                  onClick={() => chooseOccasion(item.id)}
-                />
-              );
-            })}
-            <OptionCard label="Chưa nghĩ ra" hint="Gợi ý giúp mình" selected={occasion === ANY} unavailable={null} onClick={() => chooseOccasion(ANY)} />
-          </div>
-        )}
-
-        {step === 1 && (
-          <>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {budgets.map((item) => (
-                <OptionCard
-                  key={item.id}
-                  label={item.label}
-                  hint={item.hint}
-                  selected={false}
-                  unavailable={lockReason({ budget: item.id })}
-                  onClick={() => chooseBudget(item.id)}
-                />
-              ))}
+          {step === 0 && (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-2">
+              {occasions.map((item) => {
+                // Bước 1 chưa có ngân sách nên chỉ khóa dịp không còn món nào
+                const locked = lockReason({ occasion: item.id });
+                return (
+                  <OptionCard
+                    key={item.id}
+                    label={item.label}
+                    hint={item.description}
+                    selected={occasion === item.id}
+                    unavailable={locked}
+                    onClick={() => chooseOccasion(item.id)}
+                  />
+                );
+              })}
+              <OptionCard label="Chưa nghĩ ra" hint="Gợi ý giúp mình" selected={occasion === ANY} unavailable={null} onClick={() => chooseOccasion(ANY)} />
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                touched.current = true;
-                setStep(0);
-              }}
-              className="mt-5 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
-            >
-              <Icon name="chevron-left" size={16} />
-              Quay lại
-            </button>
-          </>
-        )}
-      </div>
+          )}
 
-      <p className="relative mt-6 text-sm text-ink-muted">
-        Muốn tự ghép từ đầu?{" "}
-        <Link href="/hop-qua" className="font-semibold text-primary underline underline-offset-4">
-          Mở trang Hộp quà
-        </Link>
-      </p>
+          {step === 1 && (
+            <>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {budgets.map((item) => (
+                  <OptionCard
+                    key={item.id}
+                    label={item.label}
+                    hint={item.hint}
+                    selected={false}
+                    unavailable={lockReason({ budget: item.id })}
+                    onClick={() => chooseBudget(item.id)}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  touched.current = true;
+                  setStep(0);
+                }}
+                className="mt-5 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+              >
+                <Icon name="chevron-left" size={16} />
+                Quay lại
+              </button>
+            </>
+          )}
+        </div>
+      </div>
     </section>
   );
 }

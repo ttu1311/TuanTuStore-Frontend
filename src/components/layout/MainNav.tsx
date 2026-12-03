@@ -8,7 +8,7 @@ import { useStore } from "@/context/StoreContext";
 
 // Mọi liên kết bắt đầu bằng "/" nên dùng được từ mọi trang.
 // "/#id" nghĩa là: về trang chủ, rồi cuộn tới phần có id đó.
-// Lọc theo miền có sẵn ở trang Sản phẩm và ở các tab miền của trang chủ; thông tin liên hệ nằm ở footer (id="lien-he").
+// Lọc theo miền có sẵn ở trang Sản phẩm và ở khối "Hành trình ba miền" của trang chủ; thông tin liên hệ nằm ở footer (id="lien-he").
 const navItems: { label: string; href: string }[] = [
   { label: "Trang chủ", href: "/" },
   { label: "Sản phẩm", href: "/san-pham" },

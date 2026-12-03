@@ -1,27 +1,32 @@
+import CustomerReviews from "@/components/home/CustomerReviews";
 import GiftBoxStarter from "@/components/home/GiftBoxStarter";
 import HeroBanner from "@/components/home/HeroBanner";
-import ProductTabs from "@/components/home/ProductTabs";
+import { BestSellerShelf, FamedShelf } from "@/components/home/ProductShelves";
+import RegionJourney from "@/components/home/RegionJourney";
+import ShopPromises from "@/components/home/ShopPromises";
 import TodayDeals from "@/components/home/TodayDeals";
 import { PageContainer } from "@/components/layout/PageLayout";
 import Reveal from "@/components/ui/Reveal";
 
-// Trang chủ, gọn còn các khối chính:
-// banner (ảnh các miền) → "Sản phẩm đang khuyến mãi" (món đang giảm giá, tự biến mất nếu không có) → "Tất cả sản phẩm" (tab bán chạy / tất cả / ba miền) → ghép hộp quà (2 câu hỏi).
-// Hộp quà, sản phẩm… có trang riêng của chúng.
-// "Tất cả sản phẩm" đọc sản phẩm và đơn hàng từ localStorage ở trình duyệt.
+// Trang chủ, từ trên xuống: banner kiểu tạp chí → dải cam kết → "Hành trình ba miền" → sản phẩm đang khuyến mãi →
+// bán chạy (hoặc quà biếu) → ghép hộp quà → đặc sản trứ danh → đánh giá của khách.
+// Khối nào không có dữ liệu thì tự ẩn; các khối đọc sản phẩm, đơn hàng và đánh giá từ localStorage ở trình duyệt.
 export default function HomePage() {
   return (
     <>
       <HeroBanner />
+      <ShopPromises />
       <PageContainer className="pb-16 pt-10 lg:pb-24 lg:pt-14">
-        <div className="space-y-16 lg:space-y-20">
+        {/* [&>:empty]:hidden: khối đã tự ẩn không để lại khoảng trống */}
+        <div className="flex flex-col gap-14 lg:gap-20 [&>:empty]:hidden">
+          <RegionJourney />
           <TodayDeals />
-          <Reveal>
-            <ProductTabs />
-          </Reveal>
+          <BestSellerShelf />
           <Reveal>
             <GiftBoxStarter />
           </Reveal>
+          <FamedShelf />
+          <CustomerReviews />
         </div>
       </PageContainer>
     </>

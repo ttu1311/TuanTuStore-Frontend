@@ -6,7 +6,7 @@ import { regionTheme } from "@/components/products/regionTheme";
 import Stars from "@/components/reviews/Stars";
 import Icon from "@/components/ui/Icon";
 import { formatVND } from "@/lib/format";
-import { discountPercent, isLowStock, productProvince, type ProductBadge } from "@/lib/products";
+import { discountPercent, isLowStock, productProvince, savingAmount, type ProductBadge } from "@/lib/products";
 import { regions } from "@/lib/regions";
 import { formatRating, type RatingSummary } from "@/lib/reviews";
 import type { Product } from "@/types";
@@ -14,7 +14,8 @@ import type { Product } from "@/types";
 // Gợi ý kích thước ảnh theo lưới của trang Sản phẩm: 2 cột (điện thoại), 3 cột (tablet), 2 cột (lg, có sidebar), 3 cột (xl)
 const sizes = "(min-width: 1280px) 290px, (min-width: 1024px) 30vw, (min-width: 768px) 30vw, 48vw";
 
-// Thẻ sản phẩm của trang Sản phẩm (/san-pham). Số liệu (đã bán, đánh giá, nhãn) do ProductListing tính một lần cho cả danh sách.
+// Thẻ sản phẩm của trang Sản phẩm (/san-pham) và trang chủ. Số liệu (đã bán, đánh giá, nhãn) do nơi bày thẻ tính một lần cho cả danh sách.
+// `imageSizes`: truyền khi bề rộng thẻ khác lưới của trang Sản phẩm. `showSaving`: thêm dòng "Tiết kiệm …" (khối khuyến mãi).
 // - Ảnh lớn bo mềm, phóng nhẹ khi rê chuột. Nhãn "Bán chạy / Top n" hoặc "Mới" (tính ở productBadges) ở góc trên trái.
 // - Hàng tỉnh: ghim + tên tỉnh + nhãn nhỏ màu theo miền.
 // - Dòng sao chỉ hiện khi sản phẩm đã có đánh giá. "Chỉ còn N" chỉ hiện khi sắp hết (isLowStock). Hết hàng: ảnh mờ, nhãn "Hết hàng", nút khóa.
@@ -24,12 +25,16 @@ export default function CatalogProductCard({
   rating,
   badge,
   eager = false,
+  imageSizes = sizes,
+  showSaving = false,
 }: {
   product: Product;
   sold: number;
   rating?: RatingSummary;
   badge?: ProductBadge;
   eager?: boolean;
+  imageSizes?: string;
+  showSaving?: boolean;
 }) {
   const discount = discountPercent(product);
   const detailUrl = `/san-pham/${product.id}`;
@@ -40,7 +45,8 @@ export default function CatalogProductCard({
 
   return (
     <article className="group relative flex h-full flex-col rounded-2xl border border-line bg-white p-2 transition-[box-shadow,border-color,transform] duration-200 focus-within:border-primary/40 hover:border-primary/30 hover:shadow-card motion-safe:hover:-translate-y-0.5 sm:p-2.5">
-      <div className="relative overflow-hidden rounded-xl bg-surface">
+      {/* container-type: nhãn ở góc ảnh đo theo bề rộng ảnh (thẻ hẹp thì "Top n bán chạy" rút còn "Top n", không đè lên trái tim) */}
+      <div className="relative overflow-hidden rounded-xl bg-surface [container-type:inline-size]">
         {/* Ảnh liên kết tới trang chi tiết. Tên bên dưới là liên kết thân thiện với bàn phím. */}
         <Link href={detailUrl} tabIndex={-1} aria-hidden="true" className="block">
           <Image
@@ -49,7 +55,7 @@ export default function CatalogProductCard({
             height={720}
             alt={product.name}
             loading={eager ? "eager" : undefined}
-            sizes={sizes}
+            sizes={imageSizes}
             className={`block aspect-square h-auto w-full object-cover transition-[transform,opacity,filter] duration-500 ease-out motion-safe:group-hover:scale-105 ${soldOut ? "opacity-50 grayscale" : ""}`}
           />
         </Link>
@@ -60,7 +66,15 @@ export default function CatalogProductCard({
               badge.kind === "best" ? "bg-primary" : "bg-che"
             }`}
           >
-            {badge.kind === "best" ? (badge.rank <= 3 ? `Top ${badge.rank} bán chạy` : "Bán chạy") : "Mới"}
+            {badge.kind !== "best" ? (
+              "Mới"
+            ) : badge.rank <= 3 ? (
+              <>
+                Top {badge.rank} <span className="[@container(max-width:11.5rem)]:sr-only">bán chạy</span>
+              </>
+            ) : (
+              "Bán chạy"
+            )}
           </span>
         )}
         <div className="absolute right-1.5 top-1.5 sm:right-2 sm:top-2">
@@ -121,6 +135,10 @@ export default function CatalogProductCard({
           </p>
           {sold > 0 && <span className="whitespace-nowrap text-xs text-ink-muted sm:text-sm">Đã bán {sold}</span>}
         </div>
+
+        {showSaving && savingAmount(product) > 0 && (
+          <p className="mt-2 w-fit rounded-full bg-sale/10 px-2.5 py-1 text-xs font-semibold text-sale">Tiết kiệm {formatVND(savingAmount(product))}</p>
+        )}
 
         {lowStock && (
           <p className="mt-2">

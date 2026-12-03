@@ -1,5 +1,5 @@
 // Đánh giá và số đã bán. Mọi con số đều đếm từ dữ liệu thật trong localStorage (không có đánh giá hay lượt bán mẫu).
-import type { Order, Review, User } from "@/types";
+import type { Order, Product, Review, User } from "@/types";
 
 export const MAX_COMMENT_LENGTH = 500;
 
@@ -32,6 +32,19 @@ export function ratingsByProduct(reviews: Review[]) {
   const grouped = new Map<string, Review[]>();
   for (const review of reviews) grouped.set(review.productId, [...(grouped.get(review.productId) ?? []), review]);
   return new Map([...grouped].map(([productId, list]) => [productId, ratingSummary(list)]));
+}
+
+// Đánh giá mới nhất để bày ở trang chủ: mọi mức sao (không chọn lọc lời khen), chỉ đánh giá có lời nhận xét
+// và sản phẩm của nó còn trong cửa hàng. Mỗi mục kèm sản phẩm tương ứng.
+export function latestReviews(reviews: Review[], products: Product[], limit: number) {
+  const byId = new Map(products.map((product) => [product.id, product]));
+  return [...reviews]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .flatMap((review) => {
+      const product = byId.get(review.productId);
+      return product && review.comment.trim() ? [{ review, product }] : [];
+    })
+    .slice(0, limit);
 }
 
 // 4.333 -> "4,3" (dấu phẩy thập phân kiểu Việt)

@@ -9,7 +9,7 @@ import { discountPercent } from "@/lib/products";
 import { regions } from "@/lib/regions";
 import type { Product } from "@/types";
 
-// Gợi ý cho trình duyệt chọn kích thước ảnh theo bề rộng thẻ trong lưới danh sách sản phẩm / trang chủ
+// Gợi ý cho trình duyệt chọn kích thước ảnh theo bề rộng thẻ trong lưới danh sách sản phẩm
 const defaultSizes = "(min-width: 1280px) 290px, (min-width: 1024px) 23vw, (min-width: 480px) 45vw, 100vw";
 
 // eager: tải ảnh ngay (cho các thẻ đầu tiên ở đầu trang)

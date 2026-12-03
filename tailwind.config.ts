@@ -81,22 +81,16 @@ const config: Config = {
           from: { transform: "scaleY(0)" },
           to: { transform: "scaleY(1)" },
         },
-        // Vệt sáng lướt qua nhãn "-X%" của thẻ ưu đãi: lướt trong nửa đầu chu kỳ, nửa sau nghỉ (vệt nằm ngoài nhãn nên không thấy)
-        shimmer: {
-          "0%": { transform: "translateX(-150%)" },
-          "50%, 100%": { transform: "translateX(350%)" },
-        },
       },
       animation: {
         "fade-up": "fade-up 0.6s ease-out both",
-        progress: "progress 3s linear both", // một ảnh của banner trang chủ (SLIDE_SECONDS trong HeroBanner)
+        progress: "progress 5s linear both", // một trang của banner trang chủ (HeroBanner)
         "pop-in": "pop-in 0.3s ease-out both",
         "dropdown-in": "dropdown-in 0.15s ease-out both",
         "cart-pop": "cart-pop 0.4s ease-out",
         "sheet-up": "sheet-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) both",
         "fade-in": "fade-in 0.2s ease-out both",
         "bar-grow": "bar-grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both",
-        shimmer: "shimmer 3.6s ease-in-out infinite",
       },
     },
   },
