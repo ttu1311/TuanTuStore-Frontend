@@ -2,6 +2,7 @@
 import type { Product, Region } from "@/types";
 import { isRegion, regionKeys } from "@/lib/regions";
 import { slugify } from "@/lib/text";
+import { dayKey, dayNumber } from "@/lib/vnDate";
 import { occasions as allOccasions } from "@/data/occasions";
 import { normalizeProvince, provincesByRegion } from "@/data/provinces";
 import { isKnownProvince } from "@/lib/address";
@@ -133,14 +134,22 @@ export function topSellerRanks(products: Product[], sold: Map<string, number>, v
 // ---------- Nhãn "Bán chạy" / "Mới" trên thẻ sản phẩm (trang Sản phẩm) ----------
 
 export const BADGE_BEST_COUNT = 6; // 6 món bán chạy nhất (đã bán được) có nhãn
-export const BADGE_NEW_COUNT = 3; // 3 món mới nhất, và phải thêm vào cửa hàng trong NEW_WITHIN_DAYS ngày gần đây
-export const NEW_WITHIN_DAYS = 30;
+export const BADGE_NEW_COUNT = 6; // tối đa 6 nhãn "Mới"
+export const NEW_WITHIN_DAYS = 30; // thêm trong 30 ngày gần nhất, đếm theo NGÀY giờ Việt Nam (kể cả hôm nay)
 
 export type ProductBadge = { kind: "best"; rank: number } | { kind: "new" };
 
+// Quản trị viên có thêm sản phẩm này trong NEW_WITHIN_DAYS ngày gần nhất không. Chỉ xét `addedAt` (chỉ trang quản trị ghi),
+// KHÔNG xét `createdAt`: sản phẩm mẫu có createdAt giả để xếp thứ tự "Mới nhất", nên không được coi là mới.
+function addedRecently(product: Product, today: number) {
+  if (typeof product.addedAt !== "string" || Number.isNaN(Date.parse(product.addedAt))) return false;
+  const age = today - dayNumber(dayKey(product.addedAt)); // 0 = thêm hôm nay
+  return age >= 0 && age < NEW_WITHIN_DAYS;
+}
+
 // id -> nhãn. "Bán chạy": cùng thứ tự với nhãn "Top n" (số lượng đã bán, rồi lượt xem); 3 món đầu có hạng 1–3 ("Top n"),
-// các món sau chỉ ghi "Bán chạy". "Mới": món mới thêm gần đây (createdAt); món đã là "Bán chạy" thì không thêm nhãn Mới.
-// Cửa hàng chưa bán được gì thì chưa có "Bán chạy"; sản phẩm cũ hơn NEW_WITHIN_DAYS ngày thì không có "Mới".
+// các món sau chỉ ghi "Bán chạy". "Mới": sản phẩm quản trị viên thêm trong 30 ngày gần nhất, mới nhất trước, tối đa BADGE_NEW_COUNT;
+// món đã là "Bán chạy" thì giữ nhãn đó, không chiếm chỗ của nhãn "Mới".
 export function productBadges(products: Product[], sold: Map<string, number>, views: Record<string, number>, now = Date.now()) {
   const badges = new Map<string, ProductBadge>();
   products
@@ -148,11 +157,11 @@ export function productBadges(products: Product[], sold: Map<string, number>, vi
     .sort(compareBySales(sold, views))
     .slice(0, BADGE_BEST_COUNT)
     .forEach((product, index) => badges.set(product.id, { kind: "best", rank: index + 1 }));
-  const since = now - NEW_WITHIN_DAYS * 86_400_000;
-  [...products]
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const today = dayNumber(dayKey(new Date(now)));
+  products
+    .filter((product) => !badges.has(product.id) && addedRecently(product, today))
+    .sort((a, b) => Date.parse(b.addedAt as string) - Date.parse(a.addedAt as string) || a.name.localeCompare(b.name, "vi"))
     .slice(0, BADGE_NEW_COUNT)
-    .filter((product) => !badges.has(product.id) && new Date(product.createdAt).getTime() >= since)
     .forEach((product) => badges.set(product.id, { kind: "new" }));
   return badges;
 }
@@ -216,7 +225,7 @@ export const MAX_STORY_LENGTH = 400;
 export type ProductFormErrors = Partial<Record<keyof ProductFormValues, string>>;
 
 // Mọi thứ Admin có thể sửa (id và ngày tạo được đặt tự động)
-export type ProductInput = Omit<Product, "id" | "createdAt">;
+export type ProductInput = Omit<Product, "id" | "createdAt" | "addedAt">; // hai ngày do StoreContext ghi, form không đụng tới
 
 export const emptyProductForm: ProductFormValues = {
   name: "",

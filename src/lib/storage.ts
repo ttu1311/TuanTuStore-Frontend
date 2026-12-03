@@ -80,6 +80,7 @@ const migrations: { id: string; run: () => boolean }[] = [
   { id: "remove-legacy-admin", run: removeLegacyAdminAccount },
   { id: "remove-contact-requests", run: removeContactRequests },
   { id: "remove-music-state", run: removeMusicState },
+  { id: "products-added-at", run: markExistingProductsNotNew },
   ...replacedSamples().map((sample) => ({ id: `replace-${sample.id}`, run: () => removeReplacedSample(sample) })),
 ];
 
@@ -181,6 +182,16 @@ function removeMusicState() {
   } catch {
     return false;
   }
+}
+
+// Nhãn "Mới" chỉ dành cho sản phẩm quản trị viên thêm từ khi có trường addedAt. Sản phẩm đã lưu trong trình duyệt trước đó (mẫu hay
+// do Admin thêm đều không phân biệt chắc được) được ghi addedAt: null, tức không bao giờ là "Mới". Các đợt sản phẩm mẫu thêm về sau
+// (seedBatches) không có addedAt, nên cũng không là "Mới". Chạy sau addNewSeedBatches. Trả về false nếu chưa lưu được.
+function markExistingProductsNotNew() {
+  const products = readJSON<Product[]>(STORAGE_KEYS.products);
+  if (!Array.isArray(products)) return false;
+  if (products.every((product) => product.addedAt !== undefined)) return true;
+  return writeJSON(STORAGE_KEYS.products, products.map((product) => (product.addedAt === undefined ? { ...product, addedAt: null } : product)));
 }
 
 const LEGACY_ADMIN_ID = "u-admin";
