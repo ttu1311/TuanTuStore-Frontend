@@ -17,8 +17,9 @@ export const metadata: Metadata = {
 // ?price=under-100|100-300|over-300 (mức gợi ý) | min:max (tự nhập, đồng; xem src/lib/priceFilter.ts; link cũ 100-200 và over-200 vẫn dùng được).
 export default function ProductListingPage() {
   return (
-    <PageContainer className="pb-8 pt-5 lg:pb-12 lg:pt-7">
-      <h1 className="mb-4 font-display text-2xl font-semibold leading-tight text-ink md:text-3xl md:leading-tight">Tất cả sản phẩm</h1>
+    <PageContainer className="pb-8 pt-5 lg:pb-12">
+      {/* Tiêu đề chính của trang chỉ để trình đọc màn hình đọc; nhìn thấy thì "Gợi ý nhanh" bắt đầu ngay dưới thanh menu */}
+      <h1 className="sr-only">Tất cả sản phẩm</h1>
 
       <Suspense
         fallback={
