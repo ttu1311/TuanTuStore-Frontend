@@ -7,9 +7,11 @@ import type { CollectionId } from "@/lib/products";
 const looks: Record<CollectionId, { icon: IconName; tile: string }> = {
   "ban-chay": { icon: "flame", tile: "bg-primary-soft text-primary-dark" },
   "hang-moi": { icon: "sparkles", tile: "bg-che-soft text-che" },
-  "duoi-100k": { icon: "tag", tile: "bg-brown-soft text-brown" },
+  "danh-gia-cao": { icon: "star", tile: "bg-gold-soft text-gold-ink" },
   "sap-het": { icon: "hourglass", tile: "bg-gold-soft text-gold-ink" },
   "qua-bieu": { icon: "gift", tile: "bg-sale/10 text-sale" },
+  "an-vat": { icon: "cookie", tile: "bg-brown-soft text-brown" },
+  "chi-dan-dia-ly": { icon: "award", tile: "bg-che-soft text-che" },
 };
 
 // Hàng "Gợi ý nhanh" ở đầu danh sách sản phẩm: mỗi bộ sưu tập một chip lớn kèm số sản phẩm (tính ở collectionOptions,

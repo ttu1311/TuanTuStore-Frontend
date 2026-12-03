@@ -94,10 +94,12 @@ export default function ProductListing() {
     list.filter((province) => options.some((option) => option.name === province));
   const activeProvinces = isReady ? keepShown(query.provinces, provinceOptions) : query.provinces;
 
-  // Số liệu cho thẻ sản phẩm và "Gợi ý nhanh", tính một lần cho cả danh sách. Bộ sưu tập "Bán chạy" / "Hàng mới về" đọc chính `badges`.
+  // Số liệu cho thẻ sản phẩm và "Gợi ý nhanh", tính một lần cho cả danh sách: bộ sưu tập đọc chính nhãn và điểm đánh giá mà thẻ hiển thị
   const sold = soldCounts(orders);
   const badges = productBadges(products, sold, productViews);
-  const quickPicks = collectionOptions(products, badges);
+  const ratings = ratingsByProduct(reviews);
+  const collectionContext = { badges, ratings };
+  const quickPicks = collectionOptions(products, collectionContext);
   // Giống tỉnh: bộ sưu tập trên địa chỉ mà không có ô (không còn sản phẩm nào) thì bỏ qua
   const activeCollection = !isReady || quickPicks.some((option) => option.id === query.collection) ? query.collection : null;
 
@@ -124,7 +126,7 @@ export default function ProductListing() {
   const filtered = products.filter(
     (product) =>
       matchesSearch(product, search) &&
-      matchesCollection(product, activeCollection, badges) &&
+      matchesCollection(product, activeCollection, collectionContext) &&
       (regions.length === 0 || regions.includes(product.region)) &&
       (activeProvinces.length === 0 || activeProvinces.includes(productProvince(product))) &&
       matchesPriceRange(product.price, priceRange)
@@ -163,13 +165,12 @@ export default function ProductListing() {
     update({ regions: [], provinces: [], price: "all" });
   }
 
-  // "Xóa bộ lọc" khi không có kết quả: bỏ cả gợi ý nhanh
-  function resetFiltersAndPick() {
-    update({ collection: null, regions: [], provinces: [], price: "all" });
+  // "Xóa tất cả" trên thanh điều kiện và "Xóa bộ lọc" khi không có kết quả: bỏ cả từ khóa, gợi ý nhanh, miền, tỉnh và giá
+  function clearAll() {
+    update({ q: "", collection: null, regions: [], provinces: [], price: "all" });
   }
   const hasConditions = hasFilters || activeCollection !== null;
 
-  const ratings = ratingsByProduct(reviews);
   const activeFilterCount = regions.length + activeProvinces.length + (price !== "all" ? 1 : 0);
 
   const filters = (
@@ -210,7 +211,7 @@ export default function ProductListing() {
             total={isReady ? visible.length : 0}
             search={search}
             chips={chips}
-            onClearAll={() => update({ q: "", collection: null, regions: [], provinces: [], price: "all" })}
+            onClearAll={clearAll}
             sort={sort}
             onSortChange={(value) => update({ sort: value })}
             activeFilterCount={activeFilterCount}
@@ -253,7 +254,7 @@ export default function ProductListing() {
                     {hasConditions && (
                       <button
                         type="button"
-                        onClick={resetFiltersAndPick}
+                        onClick={clearAll}
                         className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-primary-dark"
                       >
                         <Icon name="x" size={16} />

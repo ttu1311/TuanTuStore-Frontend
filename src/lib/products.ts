@@ -3,11 +3,12 @@ import type { Product, Region } from "@/types";
 import { isRegion, regionKeys } from "@/lib/regions";
 import { slugify } from "@/lib/text";
 import { dayKey, dayNumber } from "@/lib/vnDate";
-import { occasions as allOccasions } from "@/data/occasions";
+import { findOccasion, occasions as allOccasions } from "@/data/occasions";
 import { normalizeProvince, provincesByRegion } from "@/data/provinces";
 import { isKnownProvince } from "@/lib/address";
+import { findBrand } from "@/lib/brands";
 import { INITIAL_STOCK, LOW_STOCK } from "@/lib/cart";
-import { matchesPriceRange, parsePriceParam, priceLabel } from "@/lib/priceFilter";
+import type { RatingSummary } from "@/lib/reviews";
 
 // 185000 với giá cũ 220000 -> 16 (%)
 export function discountPercent(product: Product) {
@@ -171,19 +172,25 @@ export function productBadges(products: Product[], sold: Map<string, number>, vi
 
 export type ProductBadges = ReturnType<typeof productBadges>;
 
+// Số liệu mà các điều kiện cần ngoài chính sản phẩm: nhãn trên thẻ (productBadges) và điểm đánh giá (ratingsByProduct)
+export type CollectionContext = { badges: ProductBadges; ratings: Map<string, RatingSummary> };
+
 // Bán chạy: đúng những món đang mang nhãn "Bán chạy" / "Top n bán chạy" trên thẻ
-export function isBestSellerPick(product: Product, badges: ProductBadges) {
+export function isBestSellerPick(product: Product, { badges }: CollectionContext) {
   return badges.get(product.id)?.kind === "best";
 }
 
 // Hàng mới về: đúng những món đang mang nhãn "Mới" (món mới mà đã bán chạy thì mang nhãn "Bán chạy", nên nằm ở bộ sưu tập đó)
-export function isNewArrival(product: Product, badges: ProductBadges) {
+export function isNewArrival(product: Product, { badges }: CollectionContext) {
   return badges.get(product.id)?.kind === "new";
 }
 
-// Dưới 100.000₫: cùng khoảng giá với mức "under-100" của bộ lọc giá
-export function isUnder100k(product: Product) {
-  return matchesPriceRange(product.price, parsePriceParam("under-100"));
+export const HIGH_RATING_MIN = 4.5; // điểm trung bình từ mức này
+export const HIGH_RATING_MIN_REVIEWS = 3; // và có ít nhất từng này đánh giá
+
+export function isHighlyRated(product: Product, { ratings }: CollectionContext) {
+  const rating = ratings.get(product.id);
+  return rating !== undefined && rating.count >= HIGH_RATING_MIN_REVIEWS && rating.average >= HIGH_RATING_MIN;
 }
 
 // Sắp hết hàng: còn từ 1 đến LOW_STOCK; cùng điều kiện với nhãn "Chỉ còn N" trên thẻ
@@ -198,15 +205,29 @@ export function isGiftPick(product: Product) {
   return (product.occasions ?? []).some((id) => GIFT_OCCASION_IDS.includes(id));
 }
 
-export type CollectionId = "ban-chay" | "hang-moi" | "duoi-100k" | "sap-het" | "qua-bieu";
+// Ăn vặt: sản phẩm được gắn dịp "Ăn vặt, nhâm nhi" (Product.occasions)
+export const SNACK_OCCASION_ID = "an-vat";
+
+export function isSnack(product: Product) {
+  return (product.occasions ?? []).includes(SNACK_OCCASION_ID);
+}
+
+// Chỉ dẫn địa lý: thương hiệu của sản phẩm thuộc loại "Chỉ dẫn địa lý" trong danh mục thương hiệu (src/data/brands.ts)
+export function hasGeographicIndication(product: Product) {
+  return findBrand(product.brand)?.kind === "Chỉ dẫn địa lý";
+}
+
+export type CollectionId = "ban-chay" | "hang-moi" | "danh-gia-cao" | "sap-het" | "qua-bieu" | "an-vat" | "chi-dan-dia-ly";
 
 // Thứ tự hiển thị. `includes` quyết định sản phẩm có thuộc bộ sưu tập không.
-export const productCollections: { id: CollectionId; label: string; includes: (product: Product, badges: ProductBadges) => boolean }[] = [
+export const productCollections: { id: CollectionId; label: string; includes: (product: Product, context: CollectionContext) => boolean }[] = [
   { id: "ban-chay", label: "Bán chạy", includes: isBestSellerPick },
   { id: "hang-moi", label: "Hàng mới về", includes: isNewArrival },
-  { id: "duoi-100k", label: priceLabel("under-100"), includes: isUnder100k },
+  { id: "danh-gia-cao", label: "Được đánh giá cao", includes: isHighlyRated },
   { id: "sap-het", label: "Sắp hết hàng", includes: isLowStock },
   { id: "qua-bieu", label: "Hợp làm quà biếu", includes: isGiftPick },
+  { id: "an-vat", label: findOccasion(SNACK_OCCASION_ID)?.label ?? "Ăn vặt", includes: isSnack },
+  { id: "chi-dan-dia-ly", label: "Chỉ dẫn địa lý", includes: hasGeographicIndication },
 ];
 
 // ?bo-suu-tap= -> id bộ sưu tập; giá trị lạ thì null
@@ -215,16 +236,16 @@ export function parseCollectionParam(value: string | null | undefined): Collecti
 }
 
 // Các bộ sưu tập CÓ sản phẩm, kèm số sản phẩm (tính trên cả cửa hàng, như số đếm ở bộ lọc bên trái). Bộ nào rỗng thì không có mặt.
-export function collectionOptions(products: Product[], badges: ProductBadges) {
+export function collectionOptions(products: Product[], context: CollectionContext) {
   return productCollections
-    .map(({ id, label, includes }) => ({ id, label, count: products.filter((product) => includes(product, badges)).length }))
+    .map(({ id, label, includes }) => ({ id, label, count: products.filter((product) => includes(product, context)).length }))
     .filter((option) => option.count > 0);
 }
 
 // null = không chọn bộ sưu tập nào, giữ mọi sản phẩm
-export function matchesCollection(product: Product, id: CollectionId | null, badges: ProductBadges) {
+export function matchesCollection(product: Product, id: CollectionId | null, context: CollectionContext) {
   const collection = productCollections.find((item) => item.id === id);
-  return collection ? collection.includes(product, badges) : true;
+  return collection ? collection.includes(product, context) : true;
 }
 
 // Số sản phẩm của từng miền, theo trường `region` của sản phẩm (như bộ lọc miền ở trang Sản phẩm)
