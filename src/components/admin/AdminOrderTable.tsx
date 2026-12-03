@@ -2,7 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import AdminOrderRow from "@/components/admin/AdminOrderRow";
-import { table, tableWrap, td, th } from "@/components/admin/tableStyles";
+import { chipBase, chipOff, chipOn, table, tableWrap, td, th } from "@/components/admin/tableStyles";
 import Icon from "@/components/ui/Icon";
 import { useStore } from "@/context/StoreContext";
 import {
@@ -15,21 +15,8 @@ import {
   orderStatusSlugs,
 } from "@/lib/orders";
 import { ordersByStatus } from "@/lib/stats";
+import { replaceParams } from "@/lib/urlParams";
 import type { OrderStatus } from "@/types";
-
-const chipBase =
-  "inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-sm transition-colors duration-200";
-const chipOn = "border-primary bg-primary-soft font-semibold text-primary";
-const chipOff = "border-line bg-white text-ink-muted hover:border-primary hover:text-ink";
-
-// Ghi địa chỉ mới bằng history.replaceState (cùng cách với bộ lọc ở /san-pham): Next.js đồng bộ nó với useSearchParams, nên
-// danh sách đổi ngay, không thêm mục lịch sử, không cuộn trang. Các tham số khác trên địa chỉ được giữ nguyên.
-function replaceParams(pathname: string, current: URLSearchParams, change: (params: URLSearchParams) => void) {
-  const params = new URLSearchParams(current.toString());
-  change(params);
-  const text = params.toString();
-  window.history.replaceState(null, "", text ? `${pathname}?${text}` : pathname);
-}
 
 // Tất cả đơn hàng tạo từ trang thanh toán, mới nhất lên đầu.
 // Lọc theo địa chỉ trang: ?trang-thai=cho-xac-nhan|da-xac-nhan|dang-giao|hoan-thanh|da-huy và ?thanh-toan=chua-thanh-toan

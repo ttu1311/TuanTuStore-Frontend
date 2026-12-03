@@ -1,9 +1,9 @@
 // Các hàm hỗ trợ cho sản phẩm: những gì các trang hiển thị, và quy tắc của form sản phẩm Admin.
 import type { Product, Region } from "@/types";
-import { isRegion } from "@/lib/regions";
+import { isRegion, regionKeys } from "@/lib/regions";
 import { slugify } from "@/lib/text";
 import { occasions as allOccasions } from "@/data/occasions";
-import { normalizeProvince } from "@/data/provinces";
+import { normalizeProvince, provincesByRegion } from "@/data/provinces";
 import { isKnownProvince } from "@/lib/address";
 import { INITIAL_STOCK } from "@/lib/cart";
 
@@ -35,6 +35,43 @@ export function provinceOf(origin: string) {
 // Dùng chung cho bộ lọc tỉnh và hành trình, để mọi nơi gom sản phẩm giống nhau.
 export function productProvince(product: Pick<Product, "origin">) {
   return normalizeProvince(provinceOf(product.origin));
+}
+
+// Miền của một tỉnh, theo provincesByRegion (src/data/provinces.ts). Tên tỉnh trước sáp nhập vẫn ra đúng miền ("Bến Tre" -> Vĩnh Long -> Nam).
+// null = tỉnh không nằm trong 34 tỉnh (xuất xứ nhập tự do, gõ sai…).
+export function regionOfProvince(province: string): Region | null {
+  const name = normalizeProvince(province);
+  return regionKeys.find((region) => provincesByRegion[region].includes(name)) ?? null;
+}
+
+// Miền của một sản phẩm THEO TỈNH xuất xứ (không dùng trường `region` của sản phẩm); null = tỉnh không thuộc miền nào
+export function regionOfProduct(product: Pick<Product, "origin">): Region | null {
+  return regionOfProvince(productProvince(product));
+}
+
+// Bộ lọc miền / tỉnh của danh sách sản phẩm Admin. region = null: không lọc miền (mọi sản phẩm, kể cả sản phẩm có tỉnh không thuộc miền nào).
+// province chỉ có nghĩa khi đã chọn miền và tỉnh đó thuộc miền ấy; tỉnh sai miền thì bỏ qua.
+export function filterProductsByRegion<T extends Pick<Product, "origin">>(products: T[], region: Region | null, province: string | null): T[] {
+  if (region === null) return products;
+  const validProvince = province !== null && provincesByRegion[region].includes(province) ? province : null;
+  return products.filter(
+    (product) => regionOfProduct(product) === region && (validProvince === null || productProvince(product) === validProvince)
+  );
+}
+
+// Số sản phẩm của từng miền (theo tỉnh); `total` tính cả sản phẩm có tỉnh không thuộc miền nào
+export function regionProductCounts(products: Pick<Product, "origin">[]) {
+  const counts: Record<Region, number> = { bac: 0, trung: 0, nam: 0 };
+  for (const product of products) {
+    const region = regionOfProduct(product);
+    if (region) counts[region] += 1;
+  }
+  return { total: products.length, ...counts };
+}
+
+// Các tỉnh của một miền kèm số sản phẩm của tỉnh đó, theo thứ tự trong provincesByRegion (bắc xuống nam)
+export function provinceCountsOfRegion(products: Pick<Product, "origin">[], region: Region) {
+  return provincesByRegion[region].map((name) => ({ name, count: products.filter((product) => productProvince(product) === name).length }));
 }
 
 // Nhóm sản phẩm theo một khóa (tỉnh, thương hiệu…): mỗi nhóm có tên và các sản phẩm của nó, tên xếp A đến Z
