@@ -1,17 +1,20 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
-import ProductCard from "@/components/product/ProductCard";
-import ProductCardSkeleton from "@/components/product/ProductCardSkeleton";
-import ContentSidebar from "@/components/layout/PageLayout";
-import ProductFilters, { priceRanges } from "@/components/products/ProductFilters";
+import { useCallback, useEffect, useState } from "react";
+import CatalogCardSkeleton from "@/components/product/CatalogCardSkeleton";
+import CatalogProductCard from "@/components/product/CatalogProductCard";
+import FilterDrawer from "@/components/products/FilterDrawer";
+import ProductFilters from "@/components/products/ProductFilters";
 import ProductToolbar, { type FilterChip } from "@/components/products/ProductToolbar";
-import { btnBase, btnSecondary, btnSmall } from "@/components/ui/buttons";
+import RegionCards from "@/components/products/RegionCards";
+import Icon from "@/components/ui/Icon";
 import { useStore } from "@/context/StoreContext";
 import { normalizeProvince } from "@/data/provinces";
-import { productProvince, provinceOptionsFor, sortNewestFirst } from "@/lib/products";
+import { matchesPriceRange, normalizePriceParam, parsePriceParam, priceLabel } from "@/lib/priceFilter";
+import { productBadges, productProvince, provinceOptionsFor, regionSummary, sortNewestFirst } from "@/lib/products";
 import { isRegion, regions as allRegions } from "@/lib/regions";
+import { ratingsByProduct, soldCounts } from "@/lib/reviews";
 import { matchesSearch } from "@/lib/search";
 import type { Region } from "@/types";
 
@@ -20,14 +23,6 @@ function toggle<T>(list: T[], value: T) {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 }
 
-function matchesPrice(price: number, range: string) {
-  if (range === "under-100") return price < 100000;
-  if (range === "100-200") return price >= 100000 && price <= 200000;
-  if (range === "over-200") return price > 200000;
-  return true; // "tất cả"
-}
-
-const PRICE_VALUES = priceRanges.map((range) => range.value);
 const SORT_VALUES = ["newest", "price-asc", "price-desc"];
 
 // Trạng thái tìm kiếm / lọc / sắp xếp, đọc từ và ghi lên địa chỉ trang (?q=…&region=…&province=…&price=…&sort=…)
@@ -62,17 +57,20 @@ function replaceUrl(url: string) {
 export default function ProductListing() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { isReady, products } = useStore();
+  const { isReady, products, orders, reviews, productViews } = useStore();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
   // Đọc địa chỉ. Giá trị lạ thì bỏ qua; tên tỉnh trước sáp nhập (?province=Sóc Trăng) đổi sang tên tỉnh mới (Cần Thơ).
   const query: ListingQuery = {
     q: (searchParams.get("q") ?? "").trim().slice(0, 100),
     regions: unique(searchParams.getAll("region").filter(isRegion)),
     provinces: unique(searchParams.getAll("province").map((name) => normalizeProvince(name.slice(0, 100))).filter(Boolean)),
-    price: PRICE_VALUES.includes(searchParams.get("price") ?? "") ? (searchParams.get("price") as string) : "all",
+    price: normalizePriceParam(searchParams.get("price")),
     sort: SORT_VALUES.includes(searchParams.get("sort") ?? "") ? (searchParams.get("sort") as string) : "newest",
   };
   const { q: search, regions, price, sort } = query;
+  const priceRange = parsePriceParam(price);
 
   // Các ô chọn tỉnh kèm số sản phẩm của tỉnh đó, xếp A đến Z. Có tích miền thì chỉ các tỉnh thuộc các miền đó (src/lib/products.ts).
   const provinceOptions = provinceOptionsFor(products, regions);
@@ -106,7 +104,7 @@ export default function ProductListing() {
       matchesSearch(product, search) &&
       (regions.length === 0 || regions.includes(product.region)) &&
       (activeProvinces.length === 0 || activeProvinces.includes(productProvince(product))) &&
-      matchesPrice(product.price, price)
+      matchesPriceRange(product.price, priceRange)
   );
 
   // 2. Sắp xếp. Chỉ sắp xếp theo giá khi khách chọn; mặc định "Mới nhất".
@@ -129,7 +127,7 @@ export default function ProductListing() {
       onRemove: () => update({ provinces: activeProvinces.filter((item) => item !== province) }),
     })),
     ...(price !== "all"
-      ? [{ key: "price", label: priceRanges.find((range) => range.value === price)?.label ?? price, onRemove: () => update({ price: "all" }) }]
+      ? [{ key: "price", label: priceLabel(price), onRemove: () => update({ price: "all" }) }]
       : []),
   ];
   const hasFilters = regions.length > 0 || activeProvinces.length > 0 || price !== "all";
@@ -138,74 +136,120 @@ export default function ProductListing() {
     update({ regions: [], provinces: [], price: "all" });
   }
 
-  return (
-    // Nội dung: thanh công cụ và các sản phẩm. Sidebar (phải): các bộ lọc.
-    // Trên điện thoại, các bộ lọc nằm PHÍA TRÊN sản phẩm, gập lại sau nút "Bộ lọc".
-    <ContentSidebar
-      sidebarLabel="Bộ lọc sản phẩm"
-      sidebarFirst
-      sticky
-      sidebar={
-        <ProductFilters
-          regions={regions}
-          provinceOptions={provinceOptions}
-          provinces={activeProvinces}
-          price={price}
-          onToggleRegion={(region) => setRegions(toggle(regions, region))}
-          onToggleProvince={(province) => update({ provinces: toggle(activeProvinces, province) })}
-          onPriceChange={(value) => update({ price: value })}
-          onReset={resetFilters}
-        />
-      }
-    >
-      <section aria-label="Danh sách sản phẩm">
-        <ProductToolbar
-          total={isReady ? visible.length : 0}
-          search={search}
-          chips={chips}
-          onClearAll={() => update({ q: "", regions: [], provinces: [], price: "all" })}
-          sort={sort}
-          onSortChange={(value) => update({ sort: value })}
-        />
+  // Số liệu cho thẻ sản phẩm, tính một lần cho cả danh sách
+  const summary = regionSummary(products);
+  const sold = soldCounts(orders);
+  const ratings = ratingsByProduct(reviews);
+  const badges = productBadges(products, sold, productViews);
+  const activeFilterCount = regions.length + activeProvinces.length + (price !== "all" ? 1 : 0);
 
-        {!isReady ? (
-          <div className="grid grid-cols-1 gap-6 min-[480px]:grid-cols-2 xl:grid-cols-3">
-            {[1, 2, 3, 4, 5, 6].map((n) => (
-              <ProductCardSkeleton key={n} />
-            ))}
-          </div>
-        ) : visible.length === 0 ? (
-          <div className="rounded-xl border border-line bg-surface px-6 py-14 text-center">
-            <p className="font-semibold text-ink">Không tìm thấy sản phẩm phù hợp{search ? ` cho «${search}»` : ""}.</p>
-            {(search || hasFilters) && (
-              <>
-                <p className="mt-2 text-ink-muted">
-                  {hasFilters ? "Thử bỏ bớt bộ lọc" : "Thử một từ khác"}
-                  {search ? ", hoặc gõ từ khóa không dấu (ví dụ “nuoc mam”)." : "."}
-                </p>
-                <div className="mt-6 flex flex-wrap justify-center gap-3">
-                  {search && (
-                    <button type="button" onClick={() => update({ q: "" })} className={`${btnBase} ${btnSecondary} ${btnSmall}`}>
-                      Bỏ từ khóa «{search}»
-                    </button>
-                  )}
-                  {hasFilters && (
-                    <button type="button" onClick={resetFilters} className={`${btnBase} ${btnSecondary} ${btnSmall}`}>
-                      Bỏ bộ lọc
-                    </button>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-6 min-[480px]:grid-cols-2 xl:grid-cols-3">
-            {visible.map((product, index) => (
-              <ProductCard key={product.id} product={product} eager={index < 3} />
-            ))}
-          </div>
-        )}
-      </section>
-    </ContentSidebar>
+  const filters = (
+    <ProductFilters
+      regions={regions}
+      regionCounts={{ bac: summary.bac.products, trung: summary.trung.products, nam: summary.nam.products }}
+      provinceOptions={provinceOptions}
+      provinces={activeProvinces}
+      price={price}
+      onToggleRegion={(region) => setRegions(toggle(regions, region))}
+      onToggleProvince={(province) => update({ provinces: toggle(activeProvinces, province) })}
+      onPriceChange={(value) => update({ price: value })}
+      onReset={resetFilters}
+    />
+  );
+
+  return (
+    <>
+      {/* Ba thẻ miền: bấm = tick ô miền trong bộ lọc (cùng trạng thái trên địa chỉ trang) */}
+      <RegionCards selected={regions} summary={summary} onToggle={(region) => setRegions(toggle(regions, region))} />
+
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:gap-8">
+        {/* Bộ lọc bên TRÁI từ lg, dính khi cuộn (tự cuộn bên trong nếu cao hơn màn hình). Dưới lg: mở bằng nút "Bộ lọc" thành ngăn trượt. */}
+        <aside
+          aria-label="Bộ lọc sản phẩm"
+          className="hidden rounded-2xl border border-line bg-white p-5 lg:sticky lg:top-36 lg:block lg:max-h-[calc(100vh-10rem)] lg:overflow-y-auto [scrollbar-color:rgb(var(--c-line))_transparent] [scrollbar-width:thin]"
+        >
+          {filters}
+        </aside>
+
+        <section aria-label="Danh sách sản phẩm" className="min-w-0">
+          <ProductToolbar
+            total={isReady ? visible.length : 0}
+            search={search}
+            chips={chips}
+            onClearAll={() => update({ q: "", regions: [], provinces: [], price: "all" })}
+            sort={sort}
+            onSortChange={(value) => update({ sort: value })}
+            activeFilterCount={activeFilterCount}
+            onOpenFilters={() => setDrawerOpen(true)}
+          />
+
+          {!isReady ? (
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <CatalogCardSkeleton key={n} />
+              ))}
+            </div>
+          ) : visible.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-line bg-surface px-6 py-14 text-center">
+              {/* Minh họa nhẹ: hộp rỗng và kính lúp, vẽ bằng SVG */}
+              <svg width="132" height="96" viewBox="0 0 132 96" fill="none" aria-hidden="true" className="mx-auto">
+                <path d="M18 40 66 20l48 20v36L66 90 18 76V40Z" style={{ fill: "rgb(var(--c-gold-soft))", stroke: "rgb(var(--c-gold))" }} strokeWidth="2" strokeLinejoin="round" />
+                <path d="M18 40 66 60l48-20M66 60v30" style={{ stroke: "rgb(var(--c-gold))" }} strokeWidth="2" strokeLinejoin="round" />
+                <circle cx="98" cy="30" r="14" style={{ fill: "white", stroke: "rgb(var(--c-primary))" }} strokeWidth="3" />
+                <path d="m108 40 12 12" style={{ stroke: "rgb(var(--c-primary))" }} strokeWidth="4" strokeLinecap="round" />
+                <path d="M92 30h12" style={{ stroke: "rgb(var(--c-primary))" }} strokeWidth="2.5" strokeLinecap="round" />
+              </svg>
+              <p className="mt-5 text-lg font-semibold text-ink">Không tìm thấy sản phẩm phù hợp{search ? ` cho «${search}»` : ""}.</p>
+              {(search || hasFilters) && (
+                <>
+                  <p className="mx-auto mt-2 max-w-md text-ink-muted [text-wrap:pretty]">
+                    {hasFilters ? "Thử bỏ bớt bộ lọc" : "Thử một từ khác"}
+                    {search ? ", hoặc gõ từ khóa không dấu (ví dụ “nuoc mam”)." : "."}
+                  </p>
+                  <div className="mt-6 flex flex-wrap justify-center gap-3">
+                    {search && (
+                      <button
+                        type="button"
+                        onClick={() => update({ q: "" })}
+                        className="inline-flex min-h-11 items-center rounded-lg border-2 border-primary px-5 text-sm font-semibold text-primary transition-colors duration-200 hover:bg-primary-soft"
+                      >
+                        Bỏ từ khóa «{search}»
+                      </button>
+                    )}
+                    {hasFilters && (
+                      <button
+                        type="button"
+                        onClick={resetFilters}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-primary-dark"
+                      >
+                        <Icon name="x" size={16} />
+                        Xóa bộ lọc
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+              {visible.map((product, index) => (
+                <CatalogProductCard
+                  key={product.id}
+                  product={product}
+                  sold={sold.get(product.id) ?? 0}
+                  rating={ratings.get(product.id)}
+                  badge={badges.get(product.id)}
+                  eager={index < 4}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <FilterDrawer open={drawerOpen} onClose={closeDrawer} resultCount={isReady ? visible.length : 0}>
+        {filters}
+      </FilterDrawer>
+    </>
   );
 }

@@ -130,6 +130,49 @@ export function topSellerRanks(products: Product[], sold: Map<string, number>, v
   return new Map(top.map((product, index) => [product.id, index + 1]));
 }
 
+// ---------- Nhãn "Bán chạy" / "Mới" trên thẻ sản phẩm (trang Sản phẩm) ----------
+
+export const BADGE_BEST_COUNT = 6; // 6 món bán chạy nhất (đã bán được) có nhãn
+export const BADGE_NEW_COUNT = 3; // 3 món mới nhất, và phải thêm vào cửa hàng trong NEW_WITHIN_DAYS ngày gần đây
+export const NEW_WITHIN_DAYS = 30;
+
+export type ProductBadge = { kind: "best"; rank: number } | { kind: "new" };
+
+// id -> nhãn. "Bán chạy": cùng thứ tự với nhãn "Top n" (số lượng đã bán, rồi lượt xem); 3 món đầu có hạng 1–3 ("Top n"),
+// các món sau chỉ ghi "Bán chạy". "Mới": món mới thêm gần đây (createdAt); món đã là "Bán chạy" thì không thêm nhãn Mới.
+// Cửa hàng chưa bán được gì thì chưa có "Bán chạy"; sản phẩm cũ hơn NEW_WITHIN_DAYS ngày thì không có "Mới".
+export function productBadges(products: Product[], sold: Map<string, number>, views: Record<string, number>, now = Date.now()) {
+  const badges = new Map<string, ProductBadge>();
+  products
+    .filter((product) => (sold.get(product.id) ?? 0) > 0)
+    .sort(compareBySales(sold, views))
+    .slice(0, BADGE_BEST_COUNT)
+    .forEach((product, index) => badges.set(product.id, { kind: "best", rank: index + 1 }));
+  const since = now - NEW_WITHIN_DAYS * 86_400_000;
+  [...products]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, BADGE_NEW_COUNT)
+    .filter((product) => !badges.has(product.id) && new Date(product.createdAt).getTime() >= since)
+    .forEach((product) => badges.set(product.id, { kind: "new" }));
+  return badges;
+}
+
+// Số sản phẩm của từng miền (theo trường `region` của sản phẩm, như bộ lọc miền ở trang Sản phẩm) và số tỉnh có sản phẩm của miền đó
+export function regionSummary(products: Product[]) {
+  const summary: Record<Region, { products: number; provinces: number }> = {
+    bac: { products: 0, provinces: 0 },
+    trung: { products: 0, provinces: 0 },
+    nam: { products: 0, provinces: 0 },
+  };
+  const seen: Record<Region, Set<string>> = { bac: new Set(), trung: new Set(), nam: new Set() };
+  for (const product of products) {
+    summary[product.region].products += 1;
+    seen[product.region].add(productProvince(product));
+  }
+  for (const region of regionKeys) summary[region].provinces = seen[region].size;
+  return summary;
+}
+
 // Tối đa `count` sản phẩm khác: cùng vùng trước, rồi đến các vùng khác
 export function getRelatedProducts(products: Product[], current: Product, count = 4) {
   const others = sortNewestFirst(products.filter((item) => item.id !== current.id));
