@@ -19,6 +19,9 @@ export interface Product {
   occasions?: string[]; // id các "dịp tặng" (src/data/occasions.ts), ví dụ ["qua-tet", "an-vat"]
   story?: ProductStory; // "Câu chuyện sản phẩm" ở trang chi tiết
   createdAt: string; // ngày ISO, dùng cho cách sắp xếp "Mới nhất"
+  // Ngày ISO quản trị viên thêm sản phẩm ở trang quản trị, chỉ dùng cho nhãn "Mới" (productBadges). Không có hoặc null = không bao giờ
+  // là "Mới": sản phẩm mẫu (kể cả các đợt seedBatches) và sản phẩm đã lưu trước khi có trường này.
+  addedAt?: string | null;
 }
 
 // Hướng dẫn dùng sản phẩm, hiện ở trang chi tiết. Mục nào trống thì không hiện.

@@ -67,6 +67,15 @@ const config: Config = {
           "0%, 100%": { transform: "scale(1)" },
           "40%": { transform: "scale(1.35)" },
         },
+        // Ngăn bộ lọc ở trang Sản phẩm (điện thoại) trượt từ dưới lên; nền mờ dần hiện ra
+        "sheet-up": {
+          from: { transform: "translateY(100%)" },
+          to: { transform: "translateY(0)" },
+        },
+        "fade-in": {
+          from: { opacity: "0" },
+          to: { opacity: "1" },
+        },
         // Cột biểu đồ doanh thu (trang Tổng quan admin) mọc từ trục lên; transform-origin đặt ở chính cột (xem RevenueBarChart)
         "bar-grow": {
           from: { transform: "scaleY(0)" },
@@ -84,6 +93,8 @@ const config: Config = {
         "pop-in": "pop-in 0.3s ease-out both",
         "dropdown-in": "dropdown-in 0.15s ease-out both",
         "cart-pop": "cart-pop 0.4s ease-out",
+        "sheet-up": "sheet-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "fade-in": "fade-in 0.2s ease-out both",
         "bar-grow": "bar-grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both",
         shimmer: "shimmer 3.6s ease-in-out infinite",
       },

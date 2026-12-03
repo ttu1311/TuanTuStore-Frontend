@@ -242,10 +242,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   function addProduct(input: ProductInput): ActionResult {
     if (!isAdmin) return fail(NO_PERMISSION);
+    const now = new Date().toISOString();
     const product: Product = {
       ...input,
       id: createProductId(input.name, products.map((p) => p.id)),
-      createdAt: new Date().toISOString(),
+      createdAt: now,
+      addedAt: now, // chỉ sản phẩm thêm ở đây mới có thể mang nhãn "Mới" (productBadges)
     };
     return saveProducts([...products, product]) ? OK : fail(SAVE_ERROR);
   }
@@ -253,8 +255,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   function updateProduct(id: string, input: ProductInput): ActionResult {
     if (!isAdmin) return fail(NO_PERMISSION);
     if (!products.some((p) => p.id === id)) return fail("Sản phẩm này không còn tồn tại.");
-    // Id và ngày tạo không bao giờ đổi, nên các liên kết, giỏ hàng và đơn hàng cũ vẫn hoạt động
-    const next = products.map((p) => (p.id === id ? { ...input, id: p.id, createdAt: p.createdAt } : p));
+    // Id, ngày tạo và ngày thêm không bao giờ đổi, nên các liên kết, giỏ hàng và đơn hàng cũ vẫn hoạt động (sửa không làm món thành "Mới")
+    const next = products.map((p) => (p.id === id ? { ...input, id: p.id, createdAt: p.createdAt, addedAt: p.addedAt } : p));
     return saveProducts(next) ? OK : fail(SAVE_ERROR);
   }
 

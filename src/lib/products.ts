@@ -2,6 +2,7 @@
 import type { Product, Region } from "@/types";
 import { isRegion, regionKeys } from "@/lib/regions";
 import { slugify } from "@/lib/text";
+import { dayKey, dayNumber } from "@/lib/vnDate";
 import { occasions as allOccasions } from "@/data/occasions";
 import { normalizeProvince, provincesByRegion } from "@/data/provinces";
 import { isKnownProvince } from "@/lib/address";
@@ -130,6 +131,57 @@ export function topSellerRanks(products: Product[], sold: Map<string, number>, v
   return new Map(top.map((product, index) => [product.id, index + 1]));
 }
 
+// ---------- Nhãn "Bán chạy" / "Mới" trên thẻ sản phẩm (trang Sản phẩm) ----------
+
+export const BADGE_BEST_COUNT = 6; // 6 món bán chạy nhất (đã bán được) có nhãn
+export const BADGE_NEW_COUNT = 6; // tối đa 6 nhãn "Mới"
+export const NEW_WITHIN_DAYS = 30; // thêm trong 30 ngày gần nhất, đếm theo NGÀY giờ Việt Nam (kể cả hôm nay)
+
+export type ProductBadge = { kind: "best"; rank: number } | { kind: "new" };
+
+// Quản trị viên có thêm sản phẩm này trong NEW_WITHIN_DAYS ngày gần nhất không. Chỉ xét `addedAt` (chỉ trang quản trị ghi),
+// KHÔNG xét `createdAt`: sản phẩm mẫu có createdAt giả để xếp thứ tự "Mới nhất", nên không được coi là mới.
+function addedRecently(product: Product, today: number) {
+  if (typeof product.addedAt !== "string" || Number.isNaN(Date.parse(product.addedAt))) return false;
+  const age = today - dayNumber(dayKey(product.addedAt)); // 0 = thêm hôm nay
+  return age >= 0 && age < NEW_WITHIN_DAYS;
+}
+
+// id -> nhãn. "Bán chạy": cùng thứ tự với nhãn "Top n" (số lượng đã bán, rồi lượt xem); 3 món đầu có hạng 1–3 ("Top n"),
+// các món sau chỉ ghi "Bán chạy". "Mới": sản phẩm quản trị viên thêm trong 30 ngày gần nhất, mới nhất trước, tối đa BADGE_NEW_COUNT;
+// món đã là "Bán chạy" thì giữ nhãn đó, không chiếm chỗ của nhãn "Mới".
+export function productBadges(products: Product[], sold: Map<string, number>, views: Record<string, number>, now = Date.now()) {
+  const badges = new Map<string, ProductBadge>();
+  products
+    .filter((product) => (sold.get(product.id) ?? 0) > 0)
+    .sort(compareBySales(sold, views))
+    .slice(0, BADGE_BEST_COUNT)
+    .forEach((product, index) => badges.set(product.id, { kind: "best", rank: index + 1 }));
+  const today = dayNumber(dayKey(new Date(now)));
+  products
+    .filter((product) => !badges.has(product.id) && addedRecently(product, today))
+    .sort((a, b) => Date.parse(b.addedAt as string) - Date.parse(a.addedAt as string) || a.name.localeCompare(b.name, "vi"))
+    .slice(0, BADGE_NEW_COUNT)
+    .forEach((product) => badges.set(product.id, { kind: "new" }));
+  return badges;
+}
+
+// Số sản phẩm của từng miền (theo trường `region` của sản phẩm, như bộ lọc miền ở trang Sản phẩm) và số tỉnh có sản phẩm của miền đó
+export function regionSummary(products: Product[]) {
+  const summary: Record<Region, { products: number; provinces: number }> = {
+    bac: { products: 0, provinces: 0 },
+    trung: { products: 0, provinces: 0 },
+    nam: { products: 0, provinces: 0 },
+  };
+  const seen: Record<Region, Set<string>> = { bac: new Set(), trung: new Set(), nam: new Set() };
+  for (const product of products) {
+    summary[product.region].products += 1;
+    seen[product.region].add(productProvince(product));
+  }
+  for (const region of regionKeys) summary[region].provinces = seen[region].size;
+  return summary;
+}
+
 // Tối đa `count` sản phẩm khác: cùng vùng trước, rồi đến các vùng khác
 export function getRelatedProducts(products: Product[], current: Product, count = 4) {
   const others = sortNewestFirst(products.filter((item) => item.id !== current.id));
@@ -173,7 +225,7 @@ export const MAX_STORY_LENGTH = 400;
 export type ProductFormErrors = Partial<Record<keyof ProductFormValues, string>>;
 
 // Mọi thứ Admin có thể sửa (id và ngày tạo được đặt tự động)
-export type ProductInput = Omit<Product, "id" | "createdAt">;
+export type ProductInput = Omit<Product, "id" | "createdAt" | "addedAt">; // hai ngày do StoreContext ghi, form không đụng tới
 
 export const emptyProductForm: ProductFormValues = {
   name: "",

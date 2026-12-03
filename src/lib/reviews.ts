@@ -27,6 +27,13 @@ export function ratingSummary(reviews: Review[]): RatingSummary {
   return { average: reviews.length ? total / reviews.length : 0, count: reviews.length, stars };
 }
 
+// Điểm đánh giá của từng sản phẩm một lượt (id sản phẩm -> ratingSummary); sản phẩm chưa có đánh giá thì không có trong bảng
+export function ratingsByProduct(reviews: Review[]) {
+  const grouped = new Map<string, Review[]>();
+  for (const review of reviews) grouped.set(review.productId, [...(grouped.get(review.productId) ?? []), review]);
+  return new Map([...grouped].map(([productId, list]) => [productId, ratingSummary(list)]));
+}
+
 // 4.333 -> "4,3" (dấu phẩy thập phân kiểu Việt)
 export function formatRating(average: number) {
   return average.toFixed(1).replace(".", ",");
