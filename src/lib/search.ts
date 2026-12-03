@@ -123,3 +123,13 @@ export function addRecentSearch(list: string[], search: string) {
   const key = simplifyText(term);
   return [term, ...list.filter((item) => simplifyText(item) !== key)].slice(0, RECENT_SEARCH_LIMIT);
 }
+
+// Tìm sản phẩm ở trang quản trị: theo TÊN, XUẤT XỨ / TỈNH và THƯƠNG HIỆU, không phân biệt hoa thường và dấu ("banh pia" ra "Bánh pía").
+// Khác trang khách: khớp chuỗi con (không đòi từ nguyên vẹn) để gõ dở vẫn ra, và mọi từ của từ khóa phải có trong các trường ấy
+// (có thể ở các trường khác nhau: "banh hai duong" khớp tên "Bánh đậu xanh Hải Dương"). Từ khóa rỗng thì món nào cũng khớp.
+export function matchesAdminProductSearch(product: Pick<Product, "name" | "origin" | "brand">, query: string, province = "") {
+  const words = simplifyText(query.trim()).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const haystack = simplifyText([product.name, product.origin, province, product.brand].join(" | "));
+  return words.every((word) => haystack.includes(word));
+}
