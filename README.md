@@ -252,9 +252,12 @@ read from `localStorage`. This avoids hydration errors, because the server has n
   each one is; which products a brand makes comes from the product list. In the Cà Mau products the "brand" is the
   **collective trademark of the place** (e.g. "Mật ong U Minh Hạ"), not one company. Đặc sản 3 Miền is a student project, **not** a
   dealer of these brands, and the prices and packs are sample values. Admin can only choose a brand from this list.
-  For the products added in November 2026 the "brand" is a **geographical indication** (14 products, each checked against
-  public sources, see below), a **craft village / traditional trade** of the place, or **"Đặc sản địa phương"** (a known local
-  product that is neither a craft village nor a checked geographical indication). No company names were made up.
+  For the products added in November 2026 the "brand" is a **geographical indication**, a **craft village / traditional trade**
+  of the place, or **"Đặc sản địa phương"** (a known local product that is neither a craft village nor a checked geographical
+  indication). No company names were made up. A brand is marked "Chỉ dẫn địa lý" only when the indication covers the kind of
+  goods sold (14 products in the catalogue, public sources below): dried longan is therefore **"Nhãn hiệu chứng nhận"**
+  (certification mark), while "Gạo tám Điện Biên" (the indication covers the IR64 and Bắc thơm số 7 rice only) and dried
+  Ninh Thuận grapes (granted for the fruit) are plain "Thương hiệu".
 - Prices and packs are sample values for this project, not checked market prices.
 - **Provinces after the 2025 merger.** "Xuất xứ" is one of the 34 provinces of `src/data/provinces.ts` (Admin picks it from a
   list); smaller places (Năm Căn, Rạch Gốc, U Minh…) are part of the product name, e.g. "Bánh pía Sóc Trăng" comes from "Cần Thơ".
@@ -505,9 +508,14 @@ Sources for the brand introductions in `src/data/brands.ts` (public articles, ch
 - Bà Liễu Mẹ (OCOP Đà Nẵng): https://danangfantasticity.com/natural/banh-kho-me-ba-lieu-me-san-pham-ocop-da-nang
 - Hồng Lam: https://mia.vn/cam-nang-du-lich/top-hang-banh-com-noi-tieng-18814
 - Kẹo dừa Cô Hai Tỏ: https://mytour.vn/vi/blog/bai-viet/keo-dua-co-hai-to-mon-ngon-dac-san-hap-dan.html
-- Geographical indications of the November 2026 products (Mộc Châu, Điện Biên, Mèo Vạc, Trùng Khánh, Lạng Sơn, Văn Yên,
-  Hưng Yên, Hạ Long, Phan Thiết, Ninh Thuận, Bình Phước, Hòa Lộc): Wikipedia tiếng Việt, "Danh sách chỉ dẫn địa lý ở Việt Nam" —
+- Geographical indications of the November 2026 products (Mộc Châu, Mèo Vạc, Trùng Khánh, Lạng Sơn, Văn Yên,
+  Hạ Long, Phan Thiết, Bình Phước, Hòa Lộc): Wikipedia tiếng Việt, "Danh sách chỉ dẫn địa lý ở Việt Nam" —
   https://vi.wikipedia.org/wiki/Danh_s%C3%A1ch_ch%E1%BB%89_d%E1%BA%ABn_%C4%91%E1%BB%8Ba_l%C3%BD_%E1%BB%9F_Vi%E1%BB%87t_Nam
+- Long nhãn Hưng Yên (certification mark granted in 2020): VnBusiness —
+  https://vnbusiness.vn/htx-o-tan-hung-hai-qua-ngot-nho-so-huu-tri-tue.html; the "Hưng Yên" geographical indication is for the
+  fresh fruit: Nhân Dân — https://nhandan.vn/mo-rong-chi-dan-dia-ly-nhan-long-hung-yen-post1000016.html
+- Điện Biên rice (varieties covered by the geographical indication): Báo Điện Biên Phủ —
+  https://en.baodienbienphu.com.vn/kinh-te/maximizing-effectiveness-of-dien-bien-rice-geographical-indication-X7UJjQavR.html
 - Hạt tiêu Chư Sê: Bộ Công Thương — https://moit.gov.vn/tu-hao-hang-viet-nam/bao-ho-chi-dan-dia-ly-chu-se-cho-san-pham-hat-tieu.html
 - Tỏi Lý Sơn (certificate no. 00081, 2020): VnExpress — https://vnexpress.net/toi-ly-son-co-chi-dan-dia-ly-4123238.html
 - Chỉ dẫn địa lý "Tân Cương": https://vov.vn/kinh-te/tang-cuong-bao-ve-thuong-hieu-che-tan-cuong-post1140083.vov

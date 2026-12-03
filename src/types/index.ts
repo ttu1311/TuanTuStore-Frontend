@@ -33,7 +33,8 @@ export interface ProductStory {
 
 // Loại thương hiệu, để khách biết "thương hiệu" này thực chất là gì.
 // "Đặc sản địa phương": sản vật nổi tiếng của một vùng, không phải làng nghề và chưa có chỉ dẫn địa lý được kiểm chứng.
-export type BrandKind = "Thương hiệu" | "Nhãn hiệu tập thể" | "Chỉ dẫn địa lý" | "Nghề truyền thống" | "Đặc sản địa phương";
+// "Chỉ dẫn địa lý" chỉ dùng khi phạm vi được cấp có gồm đúng loại hàng đang bán (ví dụ cấp cho quả tươi thì hàng sấy không tính).
+export type BrandKind = "Thương hiệu" | "Nhãn hiệu tập thể" | "Nhãn hiệu chứng nhận" | "Chỉ dẫn địa lý" | "Nghề truyền thống" | "Đặc sản địa phương";
 
 // Thông tin về một thương hiệu (xem src/data/brands.ts). Sản phẩm chỉ giữ TÊN thương hiệu (Product.brand).
 export interface Brand {

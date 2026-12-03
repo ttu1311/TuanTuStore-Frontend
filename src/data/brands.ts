@@ -118,9 +118,9 @@ export const brands: Brand[] = [
   },
   {
     name: "Nhãn lồng Hưng Yên",
-    kind: "Chỉ dẫn địa lý",
+    kind: "Nhãn hiệu chứng nhận",
     place: "Hưng Yên",
-    about: "Chỉ dẫn địa lý “Hưng Yên” bảo hộ cho quả nhãn lồng của tỉnh; long nhãn ở đây được sấy từ nhãn lồng của vùng.",
+    about: "Long nhãn ở đây được sấy từ nhãn lồng của vùng. Nhãn hiệu chứng nhận “Long nhãn Hưng Yên” được Cục Sở hữu trí tuệ cấp năm 2020.",
   },
   {
     name: "Bánh cáy làng Nguyễn",
@@ -154,9 +154,9 @@ export const brands: Brand[] = [
   },
   {
     name: "Gạo Điện Biên",
-    kind: "Chỉ dẫn địa lý",
+    kind: "Thương hiệu",
     place: "Lòng chảo Điện Biên",
-    about: "Chỉ dẫn địa lý “Điện Biên” bảo hộ cho gạo của vùng lòng chảo Điện Biên, nơi có cánh đồng Mường Thanh rộng lớn.",
+    about: "Gạo trồng ở vùng lòng chảo Điện Biên, nơi có cánh đồng Mường Thanh rộng lớn.",
   },
   {
     name: "Mật ong bạc hà Mèo Vạc",
@@ -262,9 +262,9 @@ export const brands: Brand[] = [
   },
   {
     name: "Nho Ninh Thuận",
-    kind: "Chỉ dẫn địa lý",
+    kind: "Thương hiệu",
     place: "Ninh Thuận cũ (nay thuộc Khánh Hòa)",
-    about: "Chỉ dẫn địa lý “Ninh Thuận” bảo hộ cho nho của vùng đất nắng gió Ninh Thuận.",
+    about: "Nho là cây trồng quen thuộc của vùng đất nắng gió Ninh Thuận.",
   },
   {
     name: "Mực một nắng Nha Trang",
