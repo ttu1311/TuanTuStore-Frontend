@@ -7,12 +7,23 @@ import CatalogProductCard from "@/components/product/CatalogProductCard";
 import FilterDrawer from "@/components/products/FilterDrawer";
 import ProductFilters from "@/components/products/ProductFilters";
 import ProductToolbar, { type FilterChip } from "@/components/products/ProductToolbar";
-import RegionCards from "@/components/products/RegionCards";
+import QuickPicks from "@/components/products/QuickPicks";
 import Icon from "@/components/ui/Icon";
 import { useStore } from "@/context/StoreContext";
 import { normalizeProvince } from "@/data/provinces";
 import { matchesPriceRange, normalizePriceParam, parsePriceParam, priceLabel } from "@/lib/priceFilter";
-import { productBadges, productProvince, provinceOptionsFor, regionSummary, sortNewestFirst } from "@/lib/products";
+import {
+  collectionOptions,
+  countByRegionField,
+  matchesCollection,
+  parseCollectionParam,
+  productBadges,
+  productCollections,
+  productProvince,
+  provinceOptionsFor,
+  sortNewestFirst,
+  type CollectionId,
+} from "@/lib/products";
 import { isRegion, regions as allRegions } from "@/lib/regions";
 import { ratingsByProduct, soldCounts } from "@/lib/reviews";
 import { matchesSearch } from "@/lib/search";
@@ -25,8 +36,8 @@ function toggle<T>(list: T[], value: T) {
 
 const SORT_VALUES = ["newest", "price-asc", "price-desc"];
 
-// Trạng thái tìm kiếm / lọc / sắp xếp, đọc từ và ghi lên địa chỉ trang (?q=…&region=…&province=…&price=…&sort=…)
-type ListingQuery = { q: string; regions: Region[]; provinces: string[]; price: string; sort: string };
+// Trạng thái tìm kiếm / lọc / sắp xếp, đọc từ và ghi lên địa chỉ trang (?q=…&bo-suu-tap=…&region=…&province=…&price=…&sort=…)
+type ListingQuery = { q: string; collection: CollectionId | null; regions: Region[]; provinces: string[]; price: string; sort: string };
 
 function unique<T>(list: T[]) {
   return [...new Set(list)];
@@ -36,6 +47,7 @@ function unique<T>(list: T[]) {
 function toUrl(pathname: string, query: ListingQuery) {
   const params = new URLSearchParams();
   if (query.q) params.set("q", query.q);
+  if (query.collection) params.set("bo-suu-tap", query.collection);
   query.regions.forEach((region) => params.append("region", region));
   query.provinces.forEach((province) => params.append("province", province));
   if (query.price !== "all") params.set("price", query.price);
@@ -64,6 +76,7 @@ export default function ProductListing() {
   // Đọc địa chỉ. Giá trị lạ thì bỏ qua; tên tỉnh trước sáp nhập (?province=Sóc Trăng) đổi sang tên tỉnh mới (Cần Thơ).
   const query: ListingQuery = {
     q: (searchParams.get("q") ?? "").trim().slice(0, 100),
+    collection: parseCollectionParam(searchParams.get("bo-suu-tap")),
     regions: unique(searchParams.getAll("region").filter(isRegion)),
     provinces: unique(searchParams.getAll("province").map((name) => normalizeProvince(name.slice(0, 100))).filter(Boolean)),
     price: normalizePriceParam(searchParams.get("price")),
@@ -81,16 +94,25 @@ export default function ProductListing() {
     list.filter((province) => options.some((option) => option.name === province));
   const activeProvinces = isReady ? keepShown(query.provinces, provinceOptions) : query.provinces;
 
-  // Địa chỉ còn tỉnh đã bị bỏ ở trên: viết lại địa chỉ cho khớp (chip và ô tích vốn đã đúng vì dùng activeProvinces)
+  // Số liệu cho thẻ sản phẩm và "Gợi ý nhanh", tính một lần cho cả danh sách. Bộ sưu tập "Bán chạy" / "Hàng mới về" đọc chính `badges`.
+  const sold = soldCounts(orders);
+  const badges = productBadges(products, sold, productViews);
+  const quickPicks = collectionOptions(products, badges);
+  // Giống tỉnh: bộ sưu tập trên địa chỉ mà không có ô (không còn sản phẩm nào) thì bỏ qua
+  const activeCollection = !isReady || quickPicks.some((option) => option.id === query.collection) ? query.collection : null;
+
+  // Địa chỉ còn tỉnh hoặc bộ sưu tập đã bị bỏ ở trên: viết lại địa chỉ cho khớp (chip và ô chọn vốn đã đúng vì dùng giá trị đã lọc)
   const cleanUrl =
-    activeProvinces.length !== query.provinces.length ? toUrl(pathname, { ...query, provinces: activeProvinces }) : null;
+    activeProvinces.length !== query.provinces.length || activeCollection !== query.collection
+      ? toUrl(pathname, { ...query, collection: activeCollection, provinces: activeProvinces })
+      : null;
   useEffect(() => {
     if (cleanUrl) replaceUrl(cleanUrl);
   }, [cleanUrl]);
 
   // Đổi một phần trạng thái: ghi lên địa chỉ (không thêm mục lịch sử, không cuộn lên đầu)
   function update(patch: Partial<ListingQuery>) {
-    replaceUrl(toUrl(pathname, { ...query, provinces: activeProvinces, ...patch }));
+    replaceUrl(toUrl(pathname, { ...query, collection: activeCollection, provinces: activeProvinces, ...patch }));
   }
 
   // Đổi các miền đang tích: tỉnh đang tích mà không còn ô trong danh sách mới thì bỏ tích luôn (cả trên địa chỉ và chip)
@@ -102,6 +124,7 @@ export default function ProductListing() {
   const filtered = products.filter(
     (product) =>
       matchesSearch(product, search) &&
+      matchesCollection(product, activeCollection, badges) &&
       (regions.length === 0 || regions.includes(product.region)) &&
       (activeProvinces.length === 0 || activeProvinces.includes(productProvince(product))) &&
       matchesPriceRange(product.price, priceRange)
@@ -116,6 +139,9 @@ export default function ProductListing() {
   // Các điều kiện đang áp dụng, mỗi cái một chip để bỏ riêng
   const chips: FilterChip[] = [
     ...(search ? [{ key: "q", label: `Từ khóa: «${search}»`, onRemove: () => update({ q: "" }) }] : []),
+    ...productCollections
+      .filter((collection) => collection.id === activeCollection)
+      .map((collection) => ({ key: "collection", label: `Gợi ý: ${collection.label}`, onRemove: () => update({ collection: null }) })),
     ...regions.map((region) => ({
       key: `region-${region}`,
       label: allRegions[region].label,
@@ -132,21 +158,24 @@ export default function ProductListing() {
   ];
   const hasFilters = regions.length > 0 || activeProvinces.length > 0 || price !== "all";
 
+  // "Xóa bộ lọc" của bộ lọc bên trái: không đụng tới gợi ý nhanh và từ khóa
   function resetFilters() {
     update({ regions: [], provinces: [], price: "all" });
   }
 
-  // Số liệu cho thẻ sản phẩm, tính một lần cho cả danh sách
-  const summary = regionSummary(products);
-  const sold = soldCounts(orders);
+  // "Xóa bộ lọc" khi không có kết quả: bỏ cả gợi ý nhanh
+  function resetFiltersAndPick() {
+    update({ collection: null, regions: [], provinces: [], price: "all" });
+  }
+  const hasConditions = hasFilters || activeCollection !== null;
+
   const ratings = ratingsByProduct(reviews);
-  const badges = productBadges(products, sold, productViews);
   const activeFilterCount = regions.length + activeProvinces.length + (price !== "all" ? 1 : 0);
 
   const filters = (
     <ProductFilters
       regions={regions}
-      regionCounts={{ bac: summary.bac.products, trung: summary.trung.products, nam: summary.nam.products }}
+      regionCounts={countByRegionField(products)}
       provinceOptions={provinceOptions}
       provinces={activeProvinces}
       price={price}
@@ -159,8 +188,13 @@ export default function ProductListing() {
 
   return (
     <>
-      {/* Ba thẻ miền: bấm = tick ô miền trong bộ lọc (cùng trạng thái trên địa chỉ trang) */}
-      <RegionCards selected={regions} summary={summary} onToggle={(region) => setRegions(toggle(regions, region))} />
+      {/* Gợi ý nhanh: mỗi lúc chọn một bộ sưu tập, bấm lại thì bỏ; kết hợp với bộ lọc bên trái, từ khóa và sắp xếp */}
+      <QuickPicks
+        loading={!isReady}
+        options={quickPicks}
+        selected={activeCollection}
+        onToggle={(id) => update({ collection: activeCollection === id ? null : id })}
+      />
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:gap-8">
         {/* Bộ lọc bên TRÁI từ lg, dính khi cuộn (tự cuộn bên trong nếu cao hơn màn hình). Dưới lg: mở bằng nút "Bộ lọc" thành ngăn trượt. */}
@@ -176,7 +210,7 @@ export default function ProductListing() {
             total={isReady ? visible.length : 0}
             search={search}
             chips={chips}
-            onClearAll={() => update({ q: "", regions: [], provinces: [], price: "all" })}
+            onClearAll={() => update({ q: "", collection: null, regions: [], provinces: [], price: "all" })}
             sort={sort}
             onSortChange={(value) => update({ sort: value })}
             activeFilterCount={activeFilterCount}
@@ -200,10 +234,10 @@ export default function ProductListing() {
                 <path d="M92 30h12" style={{ stroke: "rgb(var(--c-primary))" }} strokeWidth="2.5" strokeLinecap="round" />
               </svg>
               <p className="mt-5 text-lg font-semibold text-ink">Không tìm thấy sản phẩm phù hợp{search ? ` cho «${search}»` : ""}.</p>
-              {(search || hasFilters) && (
+              {(search || hasConditions) && (
                 <>
                   <p className="mx-auto mt-2 max-w-md text-ink-muted [text-wrap:pretty]">
-                    {hasFilters ? "Thử bỏ bớt bộ lọc" : "Thử một từ khác"}
+                    {hasConditions ? "Thử bỏ bớt bộ lọc" : "Thử một từ khác"}
                     {search ? ", hoặc gõ từ khóa không dấu (ví dụ “nuoc mam”)." : "."}
                   </p>
                   <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -216,10 +250,10 @@ export default function ProductListing() {
                         Bỏ từ khóa «{search}»
                       </button>
                     )}
-                    {hasFilters && (
+                    {hasConditions && (
                       <button
                         type="button"
-                        onClick={resetFilters}
+                        onClick={resetFiltersAndPick}
                         className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-primary-dark"
                       >
                         <Icon name="x" size={16} />

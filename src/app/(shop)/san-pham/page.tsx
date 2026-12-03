@@ -14,7 +14,8 @@ export const metadata: Metadata = {
 
 // Từ khóa và bộ lọc nằm trên địa chỉ trang và do ProductListing đọc (useSearchParams), nên trang không cần đọc searchParams
 // và KHÔNG đặt key theo từ khóa: tìm từ khóa mới ở header không làm mất các bộ lọc đang chọn.
-// Địa chỉ: ?q=<từ khóa> (ô tìm kiếm ở header), ?region=bac (lặp được: tab miền ở trang chủ, thẻ miền ở đầu trang),
+// Địa chỉ: ?q=<từ khóa> (ô tìm kiếm ở header), ?bo-suu-tap=ban-chay|hang-moi|duoi-100k|sap-het|qua-bieu ("Gợi ý nhanh"),
+// ?region=bac (lặp được: tab miền ở trang chủ, nút miền trong bộ lọc),
 // ?province=Cà Mau (lặp được: hành trình đặc sản), ?sort=price-asc|price-desc,
 // ?price=under-100|100-300|over-300 (mức gợi ý) | min:max (tự nhập, đồng; xem src/lib/priceFilter.ts; link cũ 100-200 và over-200 vẫn dùng được).
 export default function ProductListingPage() {

@@ -6,7 +6,8 @@ import { dayKey, dayNumber } from "@/lib/vnDate";
 import { occasions as allOccasions } from "@/data/occasions";
 import { normalizeProvince, provincesByRegion } from "@/data/provinces";
 import { isKnownProvince } from "@/lib/address";
-import { INITIAL_STOCK } from "@/lib/cart";
+import { INITIAL_STOCK, LOW_STOCK } from "@/lib/cart";
+import { matchesPriceRange, parsePriceParam, priceLabel } from "@/lib/priceFilter";
 
 // 185000 với giá cũ 220000 -> 16 (%)
 export function discountPercent(product: Product) {
@@ -166,20 +167,71 @@ export function productBadges(products: Product[], sold: Map<string, number>, vi
   return badges;
 }
 
-// Số sản phẩm của từng miền (theo trường `region` của sản phẩm, như bộ lọc miền ở trang Sản phẩm) và số tỉnh có sản phẩm của miền đó
-export function regionSummary(products: Product[]) {
-  const summary: Record<Region, { products: number; provinces: number }> = {
-    bac: { products: 0, provinces: 0 },
-    trung: { products: 0, provinces: 0 },
-    nam: { products: 0, provinces: 0 },
-  };
-  const seen: Record<Region, Set<string>> = { bac: new Set(), trung: new Set(), nam: new Set() };
-  for (const product of products) {
-    summary[product.region].products += 1;
-    seen[product.region].add(productProvince(product));
-  }
-  for (const region of regionKeys) summary[region].provinces = seen[region].size;
-  return summary;
+// ---------- "Gợi ý nhanh": các bộ sưu tập ở đầu trang Sản phẩm (?bo-suu-tap=) ----------
+
+export type ProductBadges = ReturnType<typeof productBadges>;
+
+// Bán chạy: đúng những món đang mang nhãn "Bán chạy" / "Top n bán chạy" trên thẻ
+export function isBestSellerPick(product: Product, badges: ProductBadges) {
+  return badges.get(product.id)?.kind === "best";
+}
+
+// Hàng mới về: đúng những món đang mang nhãn "Mới" (món mới mà đã bán chạy thì mang nhãn "Bán chạy", nên nằm ở bộ sưu tập đó)
+export function isNewArrival(product: Product, badges: ProductBadges) {
+  return badges.get(product.id)?.kind === "new";
+}
+
+// Dưới 100.000₫: cùng khoảng giá với mức "under-100" của bộ lọc giá
+export function isUnder100k(product: Product) {
+  return matchesPriceRange(product.price, parsePriceParam("under-100"));
+}
+
+// Sắp hết hàng: còn từ 1 đến LOW_STOCK; cùng điều kiện với nhãn "Chỉ còn N" trên thẻ
+export function isLowStock(product: Product) {
+  return product.stock > 0 && product.stock <= LOW_STOCK;
+}
+
+// Dịp tặng (src/data/occasions.ts, cũng là dữ liệu của Hộp quà) được coi là quà biếu: "Quà Tết" và "Biếu ông bà, bố mẹ"
+export const GIFT_OCCASION_IDS = ["qua-tet", "bieu-nguoi-lon"];
+
+export function isGiftPick(product: Product) {
+  return (product.occasions ?? []).some((id) => GIFT_OCCASION_IDS.includes(id));
+}
+
+export type CollectionId = "ban-chay" | "hang-moi" | "duoi-100k" | "sap-het" | "qua-bieu";
+
+// Thứ tự hiển thị. `includes` quyết định sản phẩm có thuộc bộ sưu tập không.
+export const productCollections: { id: CollectionId; label: string; includes: (product: Product, badges: ProductBadges) => boolean }[] = [
+  { id: "ban-chay", label: "Bán chạy", includes: isBestSellerPick },
+  { id: "hang-moi", label: "Hàng mới về", includes: isNewArrival },
+  { id: "duoi-100k", label: priceLabel("under-100"), includes: isUnder100k },
+  { id: "sap-het", label: "Sắp hết hàng", includes: isLowStock },
+  { id: "qua-bieu", label: "Hợp làm quà biếu", includes: isGiftPick },
+];
+
+// ?bo-suu-tap= -> id bộ sưu tập; giá trị lạ thì null
+export function parseCollectionParam(value: string | null | undefined): CollectionId | null {
+  return productCollections.find((collection) => collection.id === value)?.id ?? null;
+}
+
+// Các bộ sưu tập CÓ sản phẩm, kèm số sản phẩm (tính trên cả cửa hàng, như số đếm ở bộ lọc bên trái). Bộ nào rỗng thì không có mặt.
+export function collectionOptions(products: Product[], badges: ProductBadges) {
+  return productCollections
+    .map(({ id, label, includes }) => ({ id, label, count: products.filter((product) => includes(product, badges)).length }))
+    .filter((option) => option.count > 0);
+}
+
+// null = không chọn bộ sưu tập nào, giữ mọi sản phẩm
+export function matchesCollection(product: Product, id: CollectionId | null, badges: ProductBadges) {
+  const collection = productCollections.find((item) => item.id === id);
+  return collection ? collection.includes(product, badges) : true;
+}
+
+// Số sản phẩm của từng miền, theo trường `region` của sản phẩm (như bộ lọc miền ở trang Sản phẩm)
+export function countByRegionField(products: Product[]) {
+  const counts: Record<Region, number> = { bac: 0, trung: 0, nam: 0 };
+  for (const product of products) counts[product.region] += 1;
+  return counts;
 }
 
 // Tối đa `count` sản phẩm khác: cùng vùng trước, rồi đến các vùng khác

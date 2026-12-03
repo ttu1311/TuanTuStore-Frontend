@@ -5,9 +5,8 @@ import WishlistButton from "@/components/product/WishlistButton";
 import { regionTheme } from "@/components/products/regionTheme";
 import Stars from "@/components/reviews/Stars";
 import Icon from "@/components/ui/Icon";
-import { LOW_STOCK } from "@/lib/cart";
 import { formatVND } from "@/lib/format";
-import { discountPercent, productProvince, type ProductBadge } from "@/lib/products";
+import { discountPercent, isLowStock, productProvince, type ProductBadge } from "@/lib/products";
 import { regions } from "@/lib/regions";
 import { formatRating, type RatingSummary } from "@/lib/reviews";
 import type { Product } from "@/types";
@@ -18,7 +17,7 @@ const sizes = "(min-width: 1280px) 290px, (min-width: 1024px) 30vw, (min-width: 
 // Thẻ sản phẩm của trang Sản phẩm (/san-pham). Số liệu (đã bán, đánh giá, nhãn) do ProductListing tính một lần cho cả danh sách.
 // - Ảnh lớn bo mềm, phóng nhẹ khi rê chuột. Nhãn "Bán chạy / Top n" hoặc "Mới" (tính ở productBadges) ở góc trên trái.
 // - Hàng tỉnh: ghim + tên tỉnh + nhãn nhỏ màu theo miền.
-// - Dòng sao chỉ hiện khi sản phẩm đã có đánh giá. "Chỉ còn N" chỉ hiện khi sắp hết (≤ LOW_STOCK). Hết hàng: ảnh mờ, nhãn "Hết hàng", nút khóa.
+// - Dòng sao chỉ hiện khi sản phẩm đã có đánh giá. "Chỉ còn N" chỉ hiện khi sắp hết (isLowStock). Hết hàng: ảnh mờ, nhãn "Hết hàng", nút khóa.
 export default function CatalogProductCard({
   product,
   sold,
@@ -37,7 +36,7 @@ export default function CatalogProductCard({
   const province = productProvince(product);
   const theme = regionTheme[product.region];
   const soldOut = product.stock <= 0;
-  const lowStock = !soldOut && product.stock <= LOW_STOCK;
+  const lowStock = isLowStock(product);
 
   return (
     <article className="group relative flex h-full flex-col rounded-2xl border border-line bg-white p-2 transition-[box-shadow,border-color,transform] duration-200 focus-within:border-primary/40 hover:border-primary/30 hover:shadow-card motion-safe:hover:-translate-y-0.5 sm:p-2.5">
