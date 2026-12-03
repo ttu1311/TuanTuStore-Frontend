@@ -52,6 +52,9 @@ export const seedUpdates: SeedUpdate[] = [
   { id: "ca-phe", field: "name", from: "Cà phê hạt" },
   { id: "nuoc-mam", field: "name", from: "Nước mắm cá cơm" },
   { id: "keo-dua", field: "name", from: "Kẹo dừa" },
+
+  // Thương hiệu của long nhãn đổi theo đúng tên nhãn hiệu chứng nhận "Long nhãn Hưng Yên"
+  { id: "long-nhan-hung-yen", field: "brand", from: "Nhãn lồng Hưng Yên" },
 ];
 
 // Ảnh đã đổi tên hoặc đã xóa khỏi public/images -> ảnh thay thế.

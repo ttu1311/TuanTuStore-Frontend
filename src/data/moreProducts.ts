@@ -291,7 +291,7 @@ export const threeRegionProducts: Product[] = [
     price: 120000,
     image: "/images/p-long-nhan-hung-yen.jpg",
     region: "bac",
-    brand: "Nhãn lồng Hưng Yên",
+    brand: "Long nhãn Hưng Yên",
     origin: "Hưng Yên",
     pack: "Túi 300g",
     stock: INITIAL_STOCK,

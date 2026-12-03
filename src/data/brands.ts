@@ -117,7 +117,7 @@ export const brands: Brand[] = [
     about: "Ninh Giang (Hải Dương cũ) nổi tiếng với bánh gai: vỏ nếp màu đen làm từ lá gai, nhân dừa, đậu và mỡ heo.",
   },
   {
-    name: "Nhãn lồng Hưng Yên",
+    name: "Long nhãn Hưng Yên",
     kind: "Nhãn hiệu chứng nhận",
     place: "Hưng Yên",
     about: "Long nhãn ở đây được sấy từ nhãn lồng của vùng. Nhãn hiệu chứng nhận “Long nhãn Hưng Yên” được Cục Sở hữu trí tuệ cấp năm 2020.",
@@ -154,7 +154,7 @@ export const brands: Brand[] = [
   },
   {
     name: "Gạo Điện Biên",
-    kind: "Thương hiệu",
+    kind: "Đặc sản địa phương",
     place: "Lòng chảo Điện Biên",
     about: "Gạo trồng ở vùng lòng chảo Điện Biên, nơi có cánh đồng Mường Thanh rộng lớn.",
   },
@@ -262,7 +262,7 @@ export const brands: Brand[] = [
   },
   {
     name: "Nho Ninh Thuận",
-    kind: "Thương hiệu",
+    kind: "Đặc sản địa phương",
     place: "Ninh Thuận cũ (nay thuộc Khánh Hòa)",
     about: "Nho là cây trồng quen thuộc của vùng đất nắng gió Ninh Thuận.",
   },

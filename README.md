@@ -255,9 +255,10 @@ read from `localStorage`. This avoids hydration errors, because the server has n
   For the products added in November 2026 the "brand" is a **geographical indication**, a **craft village / traditional trade**
   of the place, or **"Đặc sản địa phương"** (a known local product that is neither a craft village nor a checked geographical
   indication). No company names were made up. A brand is marked "Chỉ dẫn địa lý" only when the indication covers the kind of
-  goods sold (14 products in the catalogue, public sources below): dried longan is therefore **"Nhãn hiệu chứng nhận"**
-  (certification mark), while "Gạo tám Điện Biên" (the indication covers the IR64 and Bắc thơm số 7 rice only) and dried
-  Ninh Thuận grapes (granted for the fruit) are plain "Thương hiệu".
+  goods sold (14 products in the catalogue, public sources below): dried longan therefore carries the **"Nhãn hiệu chứng nhận"**
+  (certification mark) "Long nhãn Hưng Yên", while "Gạo tám Điện Biên" (the indication covers the IR64 and Bắc thơm số 7 rice
+  only) and dried Ninh Thuận grapes (granted for the fruit) are "Đặc sản địa phương". Browsers that saved the old brand name
+  of the dried longan ("Nhãn lồng Hưng Yên") get the new one unless the Admin changed it.
 - Prices and packs are sample values for this project, not checked market prices.
 - **Provinces after the 2025 merger.** "Xuất xứ" is one of the 34 provinces of `src/data/provinces.ts` (Admin picks it from a
   list); smaller places (Năm Căn, Rạch Gốc, U Minh…) are part of the product name, e.g. "Bánh pía Sóc Trăng" comes from "Cần Thơ".
