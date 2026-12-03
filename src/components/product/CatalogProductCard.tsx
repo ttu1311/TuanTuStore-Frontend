@@ -78,16 +78,20 @@ export default function CatalogProductCard({
       </div>
 
       <div className="flex flex-1 flex-col px-1 pb-1 pt-3 sm:px-1.5">
-        {/* Tỉnh (ghim) và nhãn miền */}
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
-          <span className="inline-flex min-w-0 items-center gap-1" title={product.origin}>
+        {/* Tỉnh (ghim) và miền. Điện thoại (2 cột): miền chỉ là một chấm màu cạnh ghim, tên tỉnh một dòng (dài thì "…"), để thẻ cao đều;
+            từ sm: nhãn chữ miền như thường. */}
+        <p className="flex min-w-0 items-center gap-x-2 gap-y-1 text-sm text-ink-muted sm:flex-wrap">
+          <span className="flex min-w-0 max-w-full items-center gap-1" title={product.origin}>
+            <span aria-hidden="true" className={`mr-0.5 h-2.5 w-2.5 shrink-0 rounded-full sm:hidden ${theme.dot}`} />
+            <span className="sr-only sm:hidden">{regions[product.region].label}, </span>
             <Icon name="pin" size={14} className="text-primary" />
-            <span className="whitespace-nowrap">{province}</span>
+            <span className="truncate">{province}</span>
           </span>
-          <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${theme.chip}`}>{regions[product.region].label}</span>
+          <span className={`hidden whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold sm:inline-block ${theme.chip}`}>{regions[product.region].label}</span>
         </p>
 
-        <h3 className="mt-1.5 line-clamp-2 text-base font-semibold leading-snug sm:text-lg">
+        {/* Điện thoại: luôn chừa đủ 2 dòng cho tên, để giá và nút của các thẻ nằm ngang hàng nhau giữa các hàng */}
+        <h3 className="mt-1.5 line-clamp-2 min-h-[2.75em] break-words text-base font-semibold leading-snug sm:min-h-0 sm:text-lg">
           <Link href={detailUrl} className="transition-colors duration-200 hover:text-primary">
             {product.name}
           </Link>

@@ -66,14 +66,15 @@ export default function ProductToolbar({ total, search, chips, onClearAll, sort,
       {chips.length > 0 && (
         <ul aria-label="Điều kiện đang áp dụng" className="flex flex-wrap items-center gap-2">
           {chips.map((chip) => (
-            <li key={chip.key}>
+            <li key={chip.key} className="min-w-0 max-w-full">
               <button
                 type="button"
                 onClick={chip.onRemove}
                 aria-label={`Bỏ điều kiện: ${chip.label}`}
-                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/40 bg-primary-soft pl-4 pr-3 text-sm font-medium text-primary-dark transition-colors duration-200 hover:border-primary"
+                title={chip.label}
+                className="inline-flex min-h-10 max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/40 bg-primary-soft pl-4 pr-3 text-sm font-medium text-primary-dark transition-colors duration-200 hover:border-primary"
               >
-                {chip.label}
+                <span className="truncate">{chip.label}</span>
                 <Icon name="x" size={14} />
               </button>
             </li>

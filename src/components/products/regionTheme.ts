@@ -11,6 +11,7 @@ export const regionTheme: Record<
     icon: IconName;
     tagline: string; // dòng mô tả ngắn trên thẻ miền
     chip: string; // nhãn nhỏ trên nền nhạt
+    dot: string; // chấm màu miền (thẻ sản phẩm trên điện thoại, thay cho nhãn chữ)
     iconTile: string; // ô vuông chứa biểu tượng trên thẻ miền
     cardOn: string; // thẻ miền đang chọn
     cardOff: string; // thẻ miền chưa chọn
@@ -24,6 +25,7 @@ export const regionTheme: Record<
     icon: "mountain",
     tagline: "Chè, ô mai, bánh gai và những món của vùng núi, đồng bằng sông Hồng",
     chip: "bg-che-soft text-che",
+    dot: "bg-che",
     iconTile: "bg-che text-white",
     cardOn: "border-che bg-che-soft shadow-card",
     cardOff: "border-line bg-white hover:border-che/60",
@@ -36,6 +38,7 @@ export const regionTheme: Record<
     icon: "waves",
     tagline: "Nem chua, mè xửng, nước mắm… đậm đà vị nắng gió miền Trung",
     chip: "bg-brown-soft text-brown",
+    dot: "bg-brown",
     iconTile: "bg-brown text-white",
     cardOn: "border-brown bg-brown-soft shadow-card",
     cardOff: "border-line bg-white hover:border-brown/60",
@@ -48,6 +51,7 @@ export const regionTheme: Record<
     icon: "sprout",
     tagline: "Trái cây, khô cá, bánh pía và hương vị trù phú của miền sông nước",
     chip: "bg-gold-soft text-gold-ink",
+    dot: "bg-gold",
     iconTile: "bg-gold-ink text-white",
     cardOn: "border-gold-ink bg-gold-soft shadow-card",
     cardOff: "border-line bg-white hover:border-gold",
