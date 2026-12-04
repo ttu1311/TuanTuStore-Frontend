@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import GiftBoxArt from "@/components/home/GiftBoxArt";
+import GiftBoxShowcase from "@/components/home/GiftBoxShowcase";
 import Icon from "@/components/ui/Icon";
 import { btnBase, btnPrimary } from "@/components/ui/buttons";
 import { useStore } from "@/context/StoreContext";
@@ -19,7 +19,7 @@ const optionBase = "flex min-h-[5.5rem] w-full flex-col items-start justify-cent
 const optionHover = "hover:-translate-y-1 hover:border-primary hover:bg-primary-soft hover:shadow-card";
 const noCriteria: BoxCriteria = { occasion: ANY, budget: ANY };
 
-// "Ghép hộp quà ba miền" ở trang chủ: bên trái là hình ba ô quà và nút "Ghép hộp quà" (mở /hop-qua), bên phải là 2 câu hỏi
+// "Ghép hộp quà ba miền" ở trang chủ: bên trái là hình hộp ba ngăn và nút "Ghép hộp quà" (mở /hop-qua), bên phải là 2 câu hỏi
 // (dịp, ngân sách) để chuyển sang /hop-qua với hộp đã ghép sẵn (mỗi miền một món hợp nhất, khách đổi từng ô được).
 // Toàn bộ phần chọn món nằm ở trang Hộp quà.
 export default function GiftBoxStarter() {
@@ -66,11 +66,10 @@ export default function GiftBoxStarter() {
       className="grid grid-cols-[minmax(0,1fr)] overflow-clip rounded-3xl border border-gold-light/50 bg-gold-soft lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
     >
       <div className="flex flex-col items-start justify-center p-5 sm:p-8 lg:p-10">
-        <GiftBoxArt />
+        <GiftBoxShowcase />
         <h2 id="gift-box-title" className="mt-6 font-display text-3xl/[1.2] font-bold text-ink md:text-title/[1.2]">
           Ghép hộp quà ba miền
         </h2>
-        <p className="mt-2 max-w-[28rem] text-ink-muted">Mỗi miền một món trong cùng một hộp. Tự chọn, hoặc trả lời 2 câu để được ghép sẵn.</p>
         <Link href="/hop-qua" className={`${btnBase} ${btnPrimary} mt-5`}>
           <Icon name="gift" size={18} />
           Ghép hộp quà

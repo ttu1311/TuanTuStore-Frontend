@@ -28,7 +28,6 @@ export default function AdminProvinceSection({ sales }: { sales: ProvinceSale[] 
         tone="bg-che-soft text-che"
         id="provinces-title"
         title="Tỉnh bán chạy"
-        description="Theo tỉnh xuất xứ của sản phẩm, đơn đã hoàn thành"
         action={
           <InfoTip label="Cách tính Tỉnh bán chạy">
             <p>

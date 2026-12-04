@@ -1,60 +1,66 @@
+import { MAP_HEIGHT, MAP_WIDTH, coastalIslands, hoangSa, regionPaths, truongSa } from "@/data/vietnamMap";
+import { regionKeys } from "@/lib/regions";
 import type { Region } from "@/types";
 
-// Dải đất hình chữ S cách điệu, tự vẽ (không phải bản đồ địa lý chính xác), chia ba khúc theo màu miền,
-// có đường chỉ nối ba điểm dừng và hai quần đảo Hoàng Sa, Trường Sa. Chỉ để nhìn và rê chuột / bấm:
-// nút chọn miền dùng được bằng bàn phím nằm ở RegionJourney.
-const LAND =
-  "M62 62C80 30 120 44 138 26C156 10 178 30 196 44C214 56 244 58 238 82C232 100 200 98 188 118C176 138 148 140 146 160C144 186 176 206 198 232C224 262 248 292 252 330C258 372 262 394 238 418C218 438 188 436 168 456C150 474 138 500 112 502C96 502 104 484 106 470C108 456 80 462 84 442C90 424 122 428 142 412C160 398 196 398 210 376C222 352 210 318 190 290C170 262 140 238 122 212C104 186 96 168 108 150C118 134 100 128 80 126C56 124 34 108 44 90C50 80 56 74 62 62Z";
+// Bản đồ Việt Nam đã đơn giản hóa, tô theo ba miền, gồm các đảo ven bờ và hai quần đảo Hoàng Sa, Trường Sa
+// (dữ liệu và nguồn: src/data/vietnamMap.ts). Viền là nét của chính các hình tô màu nên luôn trùng khít.
+// Rê chuột hoặc bấm vào đất, đảo của miền nào thì chọn miền đó; rê ra biển hay vào khe giữa hai miền thì giữ nguyên.
+// Chỉ để nhìn và dùng bằng chuột / chạm: nút chọn miền dùng được bằng bàn phím nằm ở RegionJourney.
 
-const bands: { region: Region; y: number; height: number; on: string; off: string }[] = [
-  { region: "bac", y: 0, height: 164, on: "fill-che", off: "fill-che/45" },
-  { region: "trung", y: 168, height: 220, on: "fill-brown", off: "fill-brown/40" },
-  { region: "nam", y: 392, height: 128, on: "fill-gold", off: "fill-gold/55" },
-];
-
-const islands = [
-  { name: "Hoàng Sa", x: 268, y: 214, dots: [[0, 0], [12, -9], [22, 5], [8, 13], [-9, 8]] },
-  { name: "Trường Sa", x: 270, y: 462, dots: [[0, 0], [14, 8], [-8, 14], [24, -6], [8, 26]] },
-];
+// Màu đậm cho miền đang chọn, cùng màu nhưng nhạt hơn cho hai miền kia. Đảo và quần đảo theo màu miền của nó.
+const fills: Record<Region, { on: string; off: string }> = {
+  bac: { on: "fill-che", off: "fill-che/50" },
+  trung: { on: "fill-brown", off: "fill-brown/45" },
+  nam: { on: "fill-gold", off: "fill-gold/55" },
+};
 
 export default function RegionMap({ active, onSelect }: { active: Region; onSelect: (region: Region) => void }) {
   return (
-    <svg viewBox="0 0 320 520" aria-hidden="true" className="block h-auto w-full">
-      <defs>
-        <clipPath id="region-map-land">
-          <path d={LAND} />
-        </clipPath>
-      </defs>
-      {/* Bóng lệch như một lớp giấy lót phía sau */}
-      <path d={LAND} transform="translate(9 9)" className="fill-none stroke-gold-light" strokeWidth={1.5} />
-      <g clipPath="url(#region-map-land)">
-        {/* Nền trắng đặc dưới các khúc màu nhạt, để đường viền lót phía sau không hiện xuyên qua */}
-        <path d={LAND} className="fill-white" />
-        {bands.map((band) => (
-          <rect
-            key={band.region}
-            x={0}
-            y={band.y}
-            width={320}
-            height={band.height}
-            onClick={() => onSelect(band.region)}
-            onPointerEnter={(event) => event.pointerType === "mouse" && onSelect(band.region)}
-            className={`cursor-pointer transition-[fill] duration-500 ${active === band.region ? band.on : band.off}`}
-          />
-        ))}
-      </g>
-      {/* Đường hành trình đi qua ba điểm */}
-      <path d="M138 80C130 140 140 180 176 232S224 316 222 350S190 412 148 438" className="pointer-events-none fill-none stroke-white" strokeWidth={2.5} strokeDasharray="2 8" strokeLinecap="round" />
-      {islands.map((island) => (
-        <g key={island.name}>
-          {island.dots.map(([dx, dy]) => (
-            <circle key={`${dx} ${dy}`} cx={island.x + dx} cy={island.y + dy} r={2.6} className="fill-gold" />
-          ))}
-          <text x={island.x + 8} y={island.y + 44} textAnchor="middle" className="fill-ink-muted text-[12px]">
-            {island.name}
-          </text>
+    <svg viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} aria-hidden="true" className="block h-auto w-full select-none">
+      {regionKeys.map((region) => (
+        <g
+          key={region}
+          data-region={region}
+          onClick={() => onSelect(region)}
+          onPointerEnter={(event) => event.pointerType === "mouse" && onSelect(region)}
+          className={`cursor-pointer transition-[fill] duration-300 ${active === region ? fills[region].on : fills[region].off}`}
+        >
+          <path d={regionPaths[region]} className="stroke-white" strokeWidth={0.8} strokeLinejoin="round" />
+          {coastalIslands
+            .filter((island) => island.region === region)
+            .map((island) => (
+              <circle key={island.name} cx={island.x} cy={island.y} r={island.r} />
+            ))}
+          {/* Hoàng Sa (Đà Nẵng) và Trường Sa (Khánh Hòa) thuộc miền Trung. Hình bầu dục trong suốt: vùng rê chuột của cả cụm */}
+          {region === "trung" && (
+            <>
+              <ellipse cx={305} cy={228} rx={38} ry={30} className="fill-transparent" />
+              <ellipse cx={341} cy={435} rx={54} ry={62} className="fill-transparent" />
+              {[...hoangSa, ...truongSa].map((dot) => (
+                <circle key={`${dot.x} ${dot.y}`} cx={dot.x} cy={dot.y} r={dot.r} />
+              ))}
+            </>
+          )}
         </g>
       ))}
+      <g className="pointer-events-none fill-ink" textAnchor="middle">
+        <g className="text-[14px] font-bold">
+          <text x={308} y={272}>
+            Hoàng Sa (Đà Nẵng)
+          </text>
+          <text x={330} y={522}>
+            Trường Sa (Khánh Hòa)
+          </text>
+        </g>
+        <g className="fill-ink-muted text-[13.5px]">
+          <text x={58} y={390}>
+            Phú Quốc
+          </text>
+          <text x={146} y={488}>
+            Côn Đảo
+          </text>
+        </g>
+      </g>
     </svg>
   );
 }

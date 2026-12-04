@@ -76,6 +76,11 @@ const config: Config = {
           from: { opacity: "0" },
           to: { opacity: "1" },
         },
+        // Ngăn đánh giá ở trang chủ (từ sm) trượt từ bên phải vào
+        "sheet-left": {
+          from: { transform: "translateX(100%)" },
+          to: { transform: "translateX(0)" },
+        },
         // Cột biểu đồ doanh thu (trang Tổng quan admin) mọc từ trục lên; transform-origin đặt ở chính cột (xem RevenueBarChart)
         "bar-grow": {
           from: { transform: "scaleY(0)" },
@@ -90,6 +95,7 @@ const config: Config = {
         "cart-pop": "cart-pop 0.4s ease-out",
         "sheet-up": "sheet-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) both",
         "fade-in": "fade-in 0.2s ease-out both",
+        "sheet-left": "sheet-left 0.28s cubic-bezier(0.22, 1, 0.36, 1) both",
         "bar-grow": "bar-grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both",
       },
     },

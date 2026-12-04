@@ -34,17 +34,26 @@ export function ratingsByProduct(reviews: Review[]) {
   return new Map([...grouped].map(([productId, list]) => [productId, ratingSummary(list)]));
 }
 
-// Đánh giá mới nhất để bày ở trang chủ: mọi mức sao (không chọn lọc lời khen), chỉ đánh giá có lời nhận xét
-// và sản phẩm của nó còn trong cửa hàng. Mỗi mục kèm sản phẩm tương ứng.
-export function latestReviews(reviews: Review[], products: Product[], limit: number) {
+export type ListedReview = { review: Review; product: Product };
+
+// Mọi đánh giá của sản phẩm còn trong cửa hàng, mỗi mục kèm sản phẩm, mới nhất trước (trang chủ)
+export function listedReviews(reviews: Review[], products: Product[]): ListedReview[] {
   const byId = new Map(products.map((product) => [product.id, product]));
   return [...reviews]
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .flatMap((review) => {
       const product = byId.get(review.productId);
-      return product && review.comment.trim() ? [{ review, product }] : [];
-    })
-    .slice(0, limit);
+      return product ? [{ review, product }] : [];
+    });
+}
+
+export type ReviewSort = "newest" | "highest";
+
+// Lọc theo số sao (null = mọi mức) và sắp xếp. Nhận danh sách đã xếp mới nhất trước (listedReviews);
+// "điểm cao nhất" thì cùng điểm vẫn giữ mới nhất trước.
+export function filterReviews(list: ListedReview[], stars: number | null, sort: ReviewSort) {
+  const shown = list.filter(({ review }) => stars === null || review.rating === stars);
+  return sort === "highest" ? shown.sort((a, b) => b.review.rating - a.review.rating) : shown;
 }
 
 // 4.333 -> "4,3" (dấu phẩy thập phân kiểu Việt)

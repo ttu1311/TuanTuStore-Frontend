@@ -88,6 +88,15 @@ export function randomPick(candidates: Product[], currentId: string | null, rand
   return pool[Math.floor(random() * pool.length)] ?? null;
 }
 
+// Ba món để trưng trong hình hộp quà ở trang chủ: mỗi miền một món còn hàng, chọn theo số ngẫu nhiên đã cho
+// (mỗi miền một số trong [0, 1)). Miền không còn món nào thì ô đó trống.
+export function showcaseBox(products: Product[], seeds: number[]) {
+  return regionKeys.map((region, index) => ({
+    region,
+    product: randomPick(eligibleProducts(products, region, { occasion: ANY, budget: ANY }), null, () => seeds[index]),
+  }));
+}
+
 const budgetPhrases: Record<Exclude<BudgetId, typeof ANY>, string> = {
   "duoi-100": "dưới 100.000₫",
   "100-200": "từ 100.000₫ đến 200.000₫",

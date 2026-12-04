@@ -117,7 +117,6 @@ export default function AdminProductStatsTable({ stats, from, to }: { stats: Pro
         tone="bg-brown-soft text-brown"
         id="product-table-title"
         title="Chi tiết theo sản phẩm"
-        description="Lượt mua của từng sản phẩm trong kỳ đang xem"
         action={
           <InfoTip label="Cách tính các cột">
             <p>

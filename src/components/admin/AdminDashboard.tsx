@@ -47,7 +47,6 @@ export default function AdminDashboard() {
           tone="bg-brown-soft text-brown"
           id="most-stock-title"
           title="Tồn kho nhiều nhất"
-          description="10 món còn nhiều hàng nhất. Cùng số tồn thì món đang giữ nhiều tiền hơn (tồn × giá bán) xếp trước."
           action={
             <Link href="/admin/san-pham" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
               Xem tất cả sản phẩm →

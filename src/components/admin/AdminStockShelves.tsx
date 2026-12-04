@@ -13,7 +13,7 @@ import type { Product, Region } from "@/types";
 const VISIBLE_ROWS = 6; // quá số dòng này thì danh sách cuộn trong khung
 
 const cardTitle = "font-display text-xl font-semibold text-ink";
-const brandFont = "font-[family-name:var(--font-brand)]"; // Lora, như logo: chỉ dùng cho dòng phụ nghiêng và con dấu
+const brandFont = "font-[family-name:var(--font-brand)]"; // Lora, như logo: chỉ dùng cho con dấu
 
 // Nhãn miền: chữ màu của miền trên nền nhạt cùng tông (tương phản 5,2:1 trở lên)
 const regionChip: Record<Region, { short: string; className: string }> = {
@@ -28,7 +28,6 @@ export default function AdminStockShelves({ soldOut, lowStock }: { soldOut: Prod
       <Shelf
         id="sold-out-title"
         title="Sản phẩm hết hàng"
-        tagline="Kệ đã trống, chờ hàng về"
         badge="Hết hàng"
         badgeClass="bg-sale text-white"
         items={soldOut}
@@ -38,7 +37,6 @@ export default function AdminStockShelves({ soldOut, lowStock }: { soldOut: Prod
       <Shelf
         id="low-stock-title"
         title="Sản phẩm sắp hết hàng"
-        tagline="Mấy món trên kệ đang vơi dần"
         badge="Sắp hết"
         badgeClass="bg-gold-soft text-gold-ink"
         items={lowStock}
@@ -49,10 +47,9 @@ export default function AdminStockShelves({ soldOut, lowStock }: { soldOut: Prod
   );
 }
 
-function Shelf({ id, title, tagline, badge, badgeClass, items, empty, emptyIcon }: {
+function Shelf({ id, title, badge, badgeClass, items, empty, emptyIcon }: {
   id: string;
   title: string;
-  tagline: string;
   badge: string;
   badgeClass: string;
   items: Product[];
@@ -78,7 +75,6 @@ function Shelf({ id, title, tagline, badge, badgeClass, items, empty, emptyIcon 
           {badge} · {items.length}
         </span>
       </div>
-      <p className={`${brandFont} mt-0.5 text-sm italic text-ink-muted`}>{tagline}</p>
 
       {items.length === 0 ? (
         <EmptyShelf icon={emptyIcon}>{empty}</EmptyShelf>

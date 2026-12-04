@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import Icon from "@/components/ui/Icon";
-import { btnBase, btnGhost, btnPrimary } from "@/components/ui/buttons";
+import { btnBase, btnPrimary } from "@/components/ui/buttons";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 type Slide = {
@@ -96,7 +96,7 @@ export default function HeroBanner() {
       <h1 className="sr-only">Đặc sản 3 Miền: quà quê từ Bắc vào Nam</h1>
       <div
         // overflow-clip (không phải overflow-hidden): khung không bao giờ bị cuộn ngang khi bấm nút hoặc đưa bàn phím vào
-        className="overflow-clip rounded-3xl border border-line bg-white shadow-card"
+        className="group/hero overflow-clip rounded-3xl border border-line bg-white shadow-card"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         onFocus={() => setHovered(true)}
@@ -132,17 +132,10 @@ export default function HeroBanner() {
                         </span>
                       </h2>
                       <p className="mt-4 max-w-[26rem] text-ink-muted sm:text-lg">{slide.intro}</p>
-                      <div className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-3 sm:mt-8">
-                        <Link href={slide.href} className={`${btnBase} ${btnPrimary} shadow-md`}>
-                          {slide.cta}
-                          <Icon name="arrow" size={18} />
-                        </Link>
-                        {index === 0 && (
-                          <Link href="/hop-qua" className={`${btnBase} ${btnGhost} max-sm:px-1`}>
-                            Ghép hộp quà
-                          </Link>
-                        )}
-                      </div>
+                      <Link href={slide.href} className={`${btnBase} ${btnPrimary} mt-6 shadow-md sm:mt-8`}>
+                        {slide.cta}
+                        <Icon name="arrow" size={18} />
+                      </Link>
                     </div>
                   </div>
                   <div className="relative order-1 aspect-[4/3] overflow-clip bg-surface sm:aspect-[16/9] lg:order-2 lg:aspect-auto lg:min-h-[520px]">
@@ -161,7 +154,8 @@ export default function HeroBanner() {
           </div>
 
           {/* Trước / dừng / sau: góc trên ảnh (điện thoại, ảnh nằm trên), góc dưới phải ảnh (từ lg) */}
-          <div className="absolute right-3 top-3 flex gap-1 rounded-full bg-white/90 p-1 shadow-card backdrop-blur-sm lg:bottom-4 lg:right-4 lg:top-auto">
+          {/* Bình thường mờ và nền gần trong suốt để không che ảnh; rõ lên khi rê chuột vào banner hoặc khi bàn phím đang ở trên nút */}
+          <div className="absolute right-3 top-3 flex gap-1 rounded-full bg-white/30 p-1 opacity-60 transition duration-300 focus-within:bg-white/90 focus-within:opacity-100 group-hover/hero:bg-white/90 group-hover/hero:opacity-100 lg:bottom-4 lg:right-4 lg:top-auto">
             <button type="button" onClick={() => go(active - 1)} aria-label="Ảnh trước" className={controlButton}>
               <Icon name="chevron-left" size={20} />
             </button>

@@ -265,9 +265,6 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
           <h2 id="box-criteria-title" className="font-display text-xl font-semibold text-ink">
             Hộp quà hợp với…
           </h2>
-          <p className="mt-1 text-sm text-ink-muted">
-            Chọn dịp và ngân sách, mình ghép sẵn mỗi miền một món hợp nhất. Không chọn cũng được, và bạn đổi món nào cũng được.
-          </p>
           <div role="group" aria-label="Dịp tặng" className="mt-4 flex flex-wrap gap-2">
             {[...occasions.map((o) => ({ id: o.id, label: o.label })), { id: ANY, label: "Dịp nào cũng được" }].map((item) => (
               <CriteriaChip
@@ -292,8 +289,7 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
           </div>
         </section>
 
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-ink-muted">Mỗi miền một món. Món đang chọn có viền đậm.</p>
+        <div className="mb-4 flex justify-end">
           <button type="button" onClick={surprise} className={`${btnBase} ${btnSecondary} ${btnSmall}`}>
             Gợi ý ngẫu nhiên
           </button>

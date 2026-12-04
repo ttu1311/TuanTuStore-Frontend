@@ -31,7 +31,6 @@ export default async function AdminLoginPage({ searchParams }: AdminLoginPagePro
       <div className="w-full max-w-[420px] rounded-xl border border-line bg-white p-6 shadow-card sm:p-8">
         <Logo label="Đặc sản 3 Miền" />
         <h1 className="mt-6 font-display text-3xl font-semibold leading-tight text-ink">Đăng nhập quản trị</h1>
-        <p className="mt-2 text-sm text-ink-muted">Trang dành riêng cho chủ cửa hàng.</p>
         <AdminLoginForm next={next} missing={missing} />
       </div>
     </main>

@@ -6,23 +6,19 @@ import CatalogCardSkeleton from "@/components/product/CatalogCardSkeleton";
 import CatalogProductCard from "@/components/product/CatalogProductCard";
 import Icon from "@/components/ui/Icon";
 import Reveal from "@/components/ui/Reveal";
-import { collectionShelf, getBestSellers, productCollections, type CollectionId } from "@/lib/products";
+import { collectionShelf, getBestSellers, type CollectionId } from "@/lib/products";
 
 const SHOWN = 4;
 const cardSizes = "(min-width: 1280px) 275px, (min-width: 1024px) 22vw, 46vw";
-const gridClass = "mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4";
+const gridClass = "mt-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4";
 
-type ShelfText = { title: string; description: string; link: string };
+type ShelfText = { title: string; link: string };
 type ShelfData = ReturnType<typeof useShelves>["first"];
 
 const texts = {
-  "ban-chay": { title: "Bán chạy", description: "Những món khách mua nhiều nhất, tính theo số lượng đã bán.", link: "Xem tất cả món bán chạy" },
-  "qua-bieu": { title: "Quà biếu", description: "Những món hợp làm quà Tết, biếu ông bà, bố mẹ.", link: "Xem tất cả quà biếu" },
-  "tru-danh": {
-    title: "Đặc sản trứ danh",
-    description: `${productCollections.find((item) => item.id === "tru-danh")?.hint}.`,
-    link: "Xem tất cả đặc sản trứ danh",
-  },
+  "ban-chay": { title: "Bán chạy", link: "Xem tất cả món bán chạy" },
+  "qua-bieu": { title: "Quà biếu", link: "Xem tất cả quà biếu" },
+  "tru-danh": { title: "Đặc sản trứ danh", link: "Xem tất cả đặc sản trứ danh" },
 } satisfies Partial<Record<CollectionId, ShelfText>>;
 
 // Kệ "Bán chạy": chỉ gồm món đã bán được. Cửa hàng chưa bán được gì (trình duyệt mới) thì kệ này đổi thành "Quà biếu".
@@ -62,13 +58,10 @@ function Shelf({ id, isReady, items, cardProps, panel = "" }: ShelfData & { pane
   return (
     <Reveal>
       <section aria-labelledby={`shelf-${id}`} className={panel}>
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-          <div>
-            <h2 id={`shelf-${id}`} className="font-display text-3xl/[1.2] font-bold text-ink md:text-title/[1.2]">
-              {text.title}
-            </h2>
-            <p className="mt-2 max-w-[36rem] text-ink-muted">{text.description}</p>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+          <h2 id={`shelf-${id}`} className="font-display text-3xl/[1.2] font-bold text-ink md:text-title/[1.2]">
+            {text.title}
+          </h2>
           <Link
             href={`/san-pham?bo-suu-tap=${id}`}
             className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary-dark underline decoration-primary/30 decoration-2 underline-offset-[6px] hover:decoration-primary"

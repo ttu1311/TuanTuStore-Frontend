@@ -441,11 +441,6 @@ function CheckoutForm({ lines, leftInCart, user, onPlaced }: CheckoutFormProps) 
                     Tài khoản của bạn chưa có địa chỉ giao hàng mặc định. Nhập một lần, lần sau không phải nhập lại.
                   </p>
                 )}
-                {recipient === "other" && (
-                  <p className="mt-5 text-sm text-ink-muted">
-                    Nhập thông tin của người nhận.
-                  </p>
-                )}
                 <div className="mt-5 grid gap-5 sm:grid-cols-2">
                   {renderField("fullName", recipient === "other" ? "Họ và tên người nhận" : "Họ và tên", { autoComplete: recipient === "other" ? "off" : "name" })}
                   {renderField("phone", recipient === "other" ? "Số điện thoại người nhận" : "Số điện thoại", { type: "tel", autoComplete: recipient === "other" ? "off" : "tel" })}

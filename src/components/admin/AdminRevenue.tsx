@@ -89,7 +89,7 @@ export default function AdminRevenue() {
         tone="bg-primary-soft text-primary"
         id="revenue-title"
         title="Doanh thu"
-        description="Đơn đã hoàn thành, theo ngày đặt hàng · rê chuột để xem từng kỳ"
+        description="Đơn đã hoàn thành, theo ngày đặt hàng"
         action={
           <div role="group" aria-label="Xem doanh thu theo" className="flex gap-1 rounded-full bg-surface p-1">
             {units.map((item) => (
