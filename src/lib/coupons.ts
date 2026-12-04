@@ -18,7 +18,7 @@ export const PASSPORT_COUPON = {
   oldCode: "HOCHIEU50", // tên cũ của CÙNG mã này: đơn cũ còn lưu tên này, khách gõ tên này vẫn được nhận
   percent: 50,
   maxDiscount: 200000, // giảm tối đa (VND) mỗi đơn
-  stampsNeeded: 17,
+  stampsNeeded: 7,
 } as const;
 
 // Mã chào mừng: giảm cố định cho đơn đầu tiên của mỗi tài khoản

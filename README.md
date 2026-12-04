@@ -314,7 +314,7 @@ read from `localStorage`. This avoids hydration errors, because the server has n
   with a well-known season; an empty field is not shown. Browsers that saved the products before these fields existed receive
   them once; a product the Admin has saved keeps what the Admin wrote (see `applySeedUpdates`).
 - **Hành trình đặc sản** stamps a province when one of the customer's orders containing a product from there is completed;
-  orders not completed yet show as "Đang trên đường tới bạn". With **17 stamps** the customer unlocks the coupon `HANHTRINH50`
+  orders not completed yet show as "Đang trên đường tới bạn". With **7 stamps** the customer unlocks the coupon `HANHTRINH50`
   (50% of the subtotal, at most 200.000₫, once per account; a cancelled order gives it back). Its old name `HOCHIEU50` is the
   same code: typing it applies `HANHTRINH50`, new orders store `HANHTRINH50`, and old orders that stored `HOCHIEU50` still count as
   having used it (no data migration needed). `placeOrder` checks it again. Rules are in `src/lib/coupons.ts`; the order keeps `Order.coupon`.
