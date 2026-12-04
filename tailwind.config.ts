@@ -89,7 +89,7 @@ const config: Config = {
       },
       animation: {
         "fade-up": "fade-up 0.6s ease-out both",
-        progress: "progress 5s linear both", // một trang của banner trang chủ (HeroBanner)
+        progress: "progress 3s linear both", // một trang của banner trang chủ (HeroBanner)
         "pop-in": "pop-in 0.3s ease-out both",
         "dropdown-in": "dropdown-in 0.15s ease-out both",
         "cart-pop": "cart-pop 0.4s ease-out",

@@ -79,7 +79,7 @@ const slides: Slide[] = [
 
 // Banner đầu trang chủ, bố cục kiểu tạp chí ẩm thực: cột chữ trên nền màu của miền, ảnh để nguyên (không phủ lớp mờ),
 // phía dưới là "mục lục" bốn trang: bấm để mở, vạch trên mục đang xem chạy như thanh tiến trình rồi sang trang kế.
-// Mỗi trang ở lại 5 giây (animate-progress trong tailwind.config.ts). Tạm dừng khi rê chuột / đưa bàn phím vào banner,
+// Mỗi trang ở lại 3 giây (animate-progress trong tailwind.config.ts). Tạm dừng khi rê chuột / đưa bàn phím vào banner,
 // hoặc bằng nút tạm dừng. Người bật "giảm chuyển động" thì banner không tự chuyển, chỉ đổi khi bấm.
 export default function HeroBanner() {
   const reducedMotion = useReducedMotion();
