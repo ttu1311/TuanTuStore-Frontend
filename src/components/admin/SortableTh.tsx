@@ -18,7 +18,7 @@ export default function SortableTh({ label, active, descending, numeric = false,
         className={`inline-flex items-center gap-1 whitespace-nowrap font-semibold hover:text-primary ${numeric ? "flex-row-reverse" : ""}`}
       >
         {label}
-        <span aria-hidden="true" className={active ? "text-primary" : "text-line"}>
+        <span aria-hidden="true" className={active ? "text-primary" : "text-ink-muted"}>
           {active && !descending ? "▲" : "▼"}
         </span>
       </button>

@@ -22,6 +22,9 @@ const fieldStyle =
   "h-11 w-full rounded-lg border bg-white px-3 text-ink transition-colors duration-200 placeholder:text-[#686D69] focus:outline-none focus:ring-[3px]";
 const fieldOk = "border-line focus:border-primary focus:ring-primary-soft";
 const fieldBad = "border-sale focus:border-sale focus:ring-sale/20";
+// Bảng cuộn ngang được, nên hai cột chữ giữ đủ rộng thay vì bị bẻ từng chữ trên điện thoại
+const offerCell = `${td} min-w-[13rem]`;
+const conditionCell = `${td} whitespace-nowrap`;
 
 // Trang "Mã giảm giá" của Admin: tạo mã mới, xem số lượt đã dùng, tạm tắt hoặc xóa mã.
 // Quy tắc dùng mã (đăng nhập, mỗi khách một lần, không cộng dồn hai mã giảm giá) nằm ở src/lib/coupons.ts.
@@ -178,10 +181,10 @@ export default function AdminCoupons() {
                 {PASSPORT_COUPON.code}
                 <span className="block text-xs font-normal text-ink-muted">Tên cũ: {PASSPORT_COUPON.oldCode}</span>
               </td>
-              <td className={td}>
+              <td className={offerCell}>
                 {describeCoupon({ kind: "PERCENT", value: PASSPORT_COUPON.percent, maxDiscount: PASSPORT_COUPON.maxDiscount })}
               </td>
-              <td className={td}>Đủ {PASSPORT_COUPON.stampsNeeded} dấu Hành trình đặc sản</td>
+              <td className={conditionCell}>Đủ {PASSPORT_COUPON.stampsNeeded} dấu Hành trình đặc sản</td>
               <td className={`${td} whitespace-nowrap tabular-nums`}>{ordersUsingCode(orders, PASSPORT_COUPON.code).length}</td>
               <td className={td}>
                 <span className="text-sm text-ink-muted">Luôn bật</span>
@@ -190,8 +193,8 @@ export default function AdminCoupons() {
             </tr>
             <tr className="group">
               <td className={`${td} font-semibold`}>{WELCOME_COUPON.code}</td>
-              <td className={td}>{describeCoupon({ kind: "AMOUNT", value: WELCOME_COUPON.amount })}</td>
-              <td className={td}>Đơn đầu tiên của khách</td>
+              <td className={offerCell}>{describeCoupon({ kind: "AMOUNT", value: WELCOME_COUPON.amount })}</td>
+              <td className={conditionCell}>Đơn đầu tiên của khách</td>
               <td className={`${td} whitespace-nowrap tabular-nums`}>{ordersUsingCode(orders, WELCOME_COUPON.code).length}</td>
               <td className={td}>
                 <span className="text-sm text-ink-muted">Luôn bật</span>
@@ -204,8 +207,8 @@ export default function AdminCoupons() {
               return (
                 <tr key={coupon.code} className="group">
                   <td className={`${td} font-semibold`}>{coupon.code}</td>
-                  <td className={td}>{describeCoupon(coupon)}</td>
-                  <td className={td}>{coupon.minSubtotal ? `Đơn từ ${formatVND(coupon.minSubtotal)}` : "Mọi đơn"}</td>
+                  <td className={offerCell}>{describeCoupon(coupon)}</td>
+                  <td className={conditionCell}>{coupon.minSubtotal ? `Đơn từ ${formatVND(coupon.minSubtotal)}` : "Mọi đơn"}</td>
                   <td className={`${td} whitespace-nowrap tabular-nums`}>
                     {used}
                     {coupon.usageLimit !== undefined && ` / ${coupon.usageLimit}`}

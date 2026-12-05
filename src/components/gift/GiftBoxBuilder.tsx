@@ -26,6 +26,7 @@ import {
 } from "@/lib/giftBox";
 import { regionKeys, regions } from "@/lib/regions";
 import { soldCounts } from "@/lib/reviews";
+import { keepLastWords } from "@/lib/text";
 import type { Product, Region } from "@/types";
 
 // Lựa chọn của khách cho từng miền: null = chưa đụng tới (theo món tự ghép nếu đang bật), EMPTY = khách đã bỏ món khỏi ô
@@ -354,9 +355,11 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
                               </span>
                             )}
                             <span className="block p-3">
-                              <span className="block text-balance font-semibold leading-snug text-ink">{product.name}</span>
-                              <span className="mt-0.5 block text-balance text-sm text-ink-muted">
-                                {formatVND(product.price)} · {product.pack}
+                              <span className="block text-balance font-semibold leading-snug text-ink">{keepLastWords(product.name)}</span>
+                              {/* Giá và quy cách là hai cụm: thẻ hẹp thì quy cách xuống dòng, không để dấu ngăn treo cuối dòng */}
+                              <span className="mt-0.5 flex flex-wrap gap-x-2 text-sm text-ink-muted">
+                                <span className="whitespace-nowrap font-medium text-ink">{formatVND(product.price)}</span>
+                                <span className="text-balance">{keepLastWords(product.pack)}</span>
                               </span>
                             </span>
                           </label>

@@ -9,6 +9,7 @@ import { formatVND } from "@/lib/format";
 import { discountPercent, isLowStock, productProvince, savingAmount, type ProductBadge } from "@/lib/products";
 import { regions } from "@/lib/regions";
 import { formatRating, type RatingSummary } from "@/lib/reviews";
+import { keepLastWords } from "@/lib/text";
 import type { Product } from "@/types";
 
 // Gợi ý kích thước ảnh theo lưới của trang Sản phẩm: 2 cột (điện thoại), 3 cột (tablet), 2 cột (lg, có sidebar), 3 cột (xl)
@@ -103,10 +104,11 @@ export default function CatalogProductCard({
           <span className={`hidden whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold sm:inline-block ${theme.chip}`}>{regions[product.region].label}</span>
         </p>
 
-        {/* Điện thoại: luôn chừa đủ 2 dòng cho tên, để giá và nút của các thẻ nằm ngang hàng nhau giữa các hàng */}
-        <h3 className="mt-1.5 line-clamp-2 min-h-[2.75em] break-words text-base font-semibold leading-snug sm:min-h-0 sm:text-lg">
+        {/* Điện thoại: luôn chừa đủ 2 dòng cho tên, để giá và nút của các thẻ nằm ngang hàng nhau giữa các hàng;
+            tên dài được thêm dòng thứ ba thay vì bị cắt mất địa danh */}
+        <h3 className="mt-1.5 line-clamp-3 min-h-[2.75em] sm:line-clamp-2 break-words text-base font-semibold leading-snug sm:min-h-0 sm:text-lg">
           <Link href={detailUrl} className="transition-colors duration-200 hover:text-primary">
-            {product.name}
+            {keepLastWords(product.name)}
           </Link>
         </h3>
 

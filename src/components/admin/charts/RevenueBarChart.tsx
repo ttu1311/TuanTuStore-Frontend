@@ -92,7 +92,7 @@ export default function RevenueBarChart({
           onPointerLeave={() => setActive(null)}
           onKeyDown={handleKey}
           onBlur={() => setActive(null)}
-          className="block touch-pan-y rounded-md focus:outline-none focus-visible:ring-[3px] focus-visible:ring-primary-soft"
+          className="block touch-pan-y rounded-md focus:outline-none focus-visible:ring-[3px] focus-visible:ring-primary"
         >
           <defs>
             {/* Cột thường: nghệ (trên) → đất nung (dưới). Cột kỳ hiện tại: đất nung → đất nung đậm, nên nổi hơn */}

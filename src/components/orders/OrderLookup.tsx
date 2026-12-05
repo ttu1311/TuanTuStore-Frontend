@@ -24,6 +24,7 @@ import {
 } from "@/lib/orders";
 import { isValidPhone } from "@/lib/validation";
 import type { Order } from "@/types";
+import { keepLastWords } from "@/lib/text";
 
 // "tt-000001", "TT-1", "1" -> "TT-000001". Trả về "" nếu không có số nào.
 function cleanCode(code: string) {
@@ -202,7 +203,7 @@ function OrderDetails({ order, phone }: { order: Order; phone: string }) {
               <li key={status} aria-current={index === currentStep ? "step" : undefined} className="text-center">
                 <span className={`block h-1.5 rounded-full ${done ? "bg-primary" : "bg-line"}`} />
                 <span className={`mt-2 block text-xs sm:text-sm ${done ? "font-semibold text-ink" : "text-ink-muted"}`}>
-                  {orderStatusLabels[status]}
+                  {keepLastWords(orderStatusLabels[status])}
                 </span>
               </li>
             );
