@@ -24,7 +24,7 @@ export default function PassportSection({ userId }: { userId: string }) {
   const stamped = stamps.filter((stamp) => stamp.state === "stamped");
   const regionsDone = regionKeys.filter((key) => stamped.some((stamp) => stamp.region === key));
   // Phần thưởng: đủ PASSPORT_COUPON.stampsNeeded dấu thì nhận mã giảm giá
-  const goal = Math.min(PASSPORT_COUPON.stampsNeeded, stamps.length);
+  const goal = PASSPORT_COUPON.stampsNeeded; // cùng mốc mà codeProblem kiểm tra
   const usedIn = orderUsingCodeBy(orders, userId, PASSPORT_COUPON.code);
   // Đã đóng dấu lên trước (theo ngày), rồi đang trên đường, rồi chưa đặt
   const order = { stamped: 0, "on-the-way": 1, none: 2 };
@@ -72,7 +72,7 @@ export default function PassportSection({ userId }: { userId: string }) {
             <span
               aria-hidden="true"
               className="absolute -top-1 h-4 w-1 -translate-x-1/2 rounded-full bg-gold"
-              style={{ left: `${(goal / stamps.length) * 100}%` }}
+              style={{ left: `${Math.min(1, goal / stamps.length) * 100}%` }}
             />
           )}
         </div>

@@ -8,7 +8,7 @@
 // - Mỗi đơn tối đa MỘT mã giảm giá (mã hành trình và CHAOBAN cũng là mã giảm giá) và MỘT mã miễn phí vận chuyển.
 // - Không có mã giảm giá thì đơn không được giảm. Số tiền giảm không bao giờ quá tạm tính.
 // Trang thanh toán và placeOrder (StoreContext) đều tính qua applyCodes, nên hai nơi luôn ra cùng một con số.
-import { calculateTotals } from "@/lib/cart";
+import { FREE_SHIPPING_MIN, calculateTotals, shippingFeeFor } from "@/lib/cart";
 import { formatVND } from "@/lib/format";
 import { buildPassport } from "@/lib/passport";
 import type { Coupon, CouponKind, Order, Product, User } from "@/types";
@@ -115,6 +115,10 @@ export function codeProblem(code: string, { user, products, orders, coupons, sub
   const used = orderUsingCodeBy(orders, user.id, code);
   if (used) return `Bạn đã dùng mã này ở đơn ${used.code}.`;
   if (coupon.usageLimit && ordersUsingCode(orders, code).length >= coupon.usageLimit) return "Mã này đã hết lượt dùng.";
+  // Đơn đã miễn phí vận chuyển sẵn: không nhận mã, để khách không mất lượt mà chẳng được gì
+  if (coupon.kind === "FREE_SHIPPING" && shippingFeeFor(subtotal) === 0) {
+    return `Đơn từ ${formatVND(FREE_SHIPPING_MIN)} đã được miễn phí vận chuyển, không cần mã ${code}.`;
+  }
   return null;
 }
 
@@ -149,10 +153,18 @@ export type AppliedCodes = { coupon?: string; shippingCoupon?: string };
 
 // Kiểm tra các mã khách đã nhập và tính tiền. codes: tối đa một mã giảm giá và một mã miễn phí vận chuyển.
 export function applyCodes(codes: AppliedCodes, context: CouponContext) {
-  for (const code of [codes.coupon, codes.shippingCoupon]) {
+  const entered = [
+    { slot: "discount", code: codes.coupon },
+    { slot: "shipping", code: codes.shippingCoupon },
+  ];
+  for (const { slot, code } of entered) {
     if (!code) continue;
     const problem = codeProblem(code, context);
     if (problem) return { ok: false as const, message: problem };
+    // Mã bị xóa rồi tạo lại cùng tên với loại khác (ở tab Admin) thì không còn đúng ô đã áp
+    if (codeSlot(code, context.coupons) !== slot) {
+      return { ok: false as const, message: `Mã ${code} đã đổi loại ưu đãi. Hãy bỏ mã rồi nhập lại.` };
+    }
   }
   const discountCoupon = codes.coupon ? findCode(codes.coupon, context.coupons) : undefined;
   const discount = discountCoupon ? discountOf(discountCoupon, context.subtotal) : 0;
@@ -181,8 +193,9 @@ function parseNumber(text: string) {
   return /^\d+$/.test(digits) ? Number(digits) : NaN;
 }
 
-// Phần trăm chỉ nhận số nguyên: dấu chấm, dấu phẩy ở đây không phải dấu hàng nghìn ("2,5" không được hiểu thành 25)
-function parsePercent(text: string) {
+// Phần trăm và số lượt dùng chỉ nhận số nguyên, gõ toàn chữ số: dấu chấm, dấu phẩy ở đây không phải dấu hàng nghìn
+// ("2,5" không được hiểu thành 25)
+function parseWhole(text: string) {
   const digits = text.trim();
   if (digits === "") return undefined;
   return /^\d+$/.test(digits) ? Number(digits) : NaN;
@@ -201,7 +214,7 @@ export function validateCouponForm(
   else if (code === WELCOME_COUPON.code) errors.code = "Mã này là mã hệ thống cho đơn đầu tiên, không tạo trùng được";
   else if (existing.some((coupon) => coupon.code === code)) errors.code = "Mã này đã có";
 
-  const value = values.kind === "PERCENT" ? parsePercent(values.value) : parseNumber(values.value);
+  const value = values.kind === "PERCENT" ? parseWhole(values.value) : parseNumber(values.value);
   if (values.kind === "PERCENT" && !(value !== undefined && value >= 1 && value <= 100)) {
     errors.value = "Nhập số nguyên từ 1 đến 100 (không nhận số lẻ như 2,5)";
   }
@@ -211,8 +224,13 @@ export function validateCouponForm(
   if (maxDiscount !== undefined && !(maxDiscount >= 1000)) errors.maxDiscount = "Để trống, hoặc nhập từ 1.000₫ trở lên";
   const minSubtotal = parseNumber(values.minSubtotal);
   if (minSubtotal !== undefined && !(minSubtotal >= 0)) errors.minSubtotal = "Để trống, hoặc nhập số tiền";
-  const usageLimit = parseNumber(values.usageLimit);
-  if (usageLimit !== undefined && !(Number.isInteger(usageLimit) && usageLimit >= 1)) errors.usageLimit = "Để trống, hoặc nhập số lượt từ 1 trở lên";
+  else if (values.kind === "FREE_SHIPPING" && minSubtotal !== undefined && minSubtotal >= FREE_SHIPPING_MIN) {
+    errors.minSubtotal = `Phải dưới ${formatVND(FREE_SHIPPING_MIN)}: từ mức đó đơn đã được miễn phí vận chuyển`;
+  }
+  const usageLimit = parseWhole(values.usageLimit);
+  if (usageLimit !== undefined && !(usageLimit >= 1)) {
+    errors.usageLimit = "Để trống, hoặc nhập số nguyên dương, chỉ gõ chữ số (không nhận số lẻ như 2,5)";
+  }
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return {

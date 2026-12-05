@@ -101,9 +101,11 @@ function CheckoutForm({ lines, leftInCart, user, onPlaced }: CheckoutFormProps) 
   // Giá lấy từ danh sách sản phẩm hiện tại trong localStorage
   const lineTotal = lines.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
   const couponContext = { user, products, orders, coupons, subtotal: lineTotal };
-  // Mã đã áp dụng mà nay không còn hợp lệ (ví dụ Admin vừa tắt mã ở tab khác): tính như chưa có mã, placeOrder sẽ báo lỗi
+  // Mã đã áp dụng mà nay không còn hợp lệ (ví dụ Admin vừa tắt mã ở tab khác): tính như chưa có mã và nói rõ ở ô mã
   const priced = applyCodes(codes, couponContext);
   const { subtotal, shippingFee, discount, total } = priced.ok ? priced.totals : calculateTotals(lineTotal);
+  const shippingCode = priced.ok ? codes.shippingCoupon : undefined; // mã miễn phí vận chuyển đang thật sự được tính
+  const codeError = couponError || (priced.ok ? "" : priced.message);
   // Gợi ý mã CHAOBAN: khách đủ điều kiện (đơn đầu tiên) và chưa có mã giảm giá nào
   const suggestWelcome = !codes.coupon && codeProblem(WELCOME_COUPON.code, couponContext) === null;
 
@@ -240,7 +242,7 @@ function CheckoutForm({ lines, leftInCart, user, onPlaced }: CheckoutFormProps) 
   const summaryRows = [
     { label: "Tạm tính", value: formatVND(subtotal) },
     {
-      label: codes.shippingCoupon ? `Phí vận chuyển (mã ${codes.shippingCoupon})` : "Phí vận chuyển",
+      label: shippingCode ? `Phí vận chuyển (mã ${shippingCode})` : "Phí vận chuyển",
       value: shippingFee === 0 ? "Miễn phí" : formatVND(shippingFee),
     },
     // Không có mã giảm giá thì không giảm, không hiện dòng này
@@ -278,7 +280,7 @@ function CheckoutForm({ lines, leftInCart, user, onPlaced }: CheckoutFormProps) 
             )}
 
             {/* Đã có mã miễn phí vận chuyển thì không cần nhắc "mua thêm để được miễn phí vận chuyển" */}
-            {!codes.shippingCoupon && (
+            {!shippingCode && (
               <div className="mt-2 border-t border-line pt-4">
                 <FreeShippingProgress subtotal={subtotal} />
               </div>
@@ -332,17 +334,17 @@ function CheckoutForm({ lines, leftInCart, user, onPlaced }: CheckoutFormProps) 
                     }
                   }}
                   placeholder="Nhập mã"
-                  aria-invalid={couponError ? true : undefined}
-                  aria-describedby={couponError ? "coupon-error" : "coupon-hint"}
-                  className={`${fieldStyle} min-w-0 flex-1 uppercase placeholder:normal-case ${couponError ? fieldBad : fieldOk}`}
+                  aria-invalid={codeError ? true : undefined}
+                  aria-describedby={codeError ? "coupon-error" : "coupon-hint"}
+                  className={`${fieldStyle} min-w-0 flex-1 uppercase placeholder:normal-case ${codeError ? fieldBad : fieldOk}`}
                 />
                 <button type="button" onClick={applyCoupon} className={`${btnBase} ${btnSecondary} shrink-0`}>
                   Áp dụng
                 </button>
               </div>
-              {couponError ? (
+              {codeError ? (
                 <p id="coupon-error" role="alert" className="mt-1.5 text-sm text-sale">
-                  {couponError}
+                  {codeError}
                 </p>
               ) : (
                 <p id="coupon-hint" className="mt-1.5 text-sm text-ink-muted">
