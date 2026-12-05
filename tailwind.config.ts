@@ -41,7 +41,8 @@ const config: Config = {
         card: "0 1px 2px rgba(28, 35, 51, 0.05), 0 10px 28px rgba(28, 35, 51, 0.08)",
       },
       scrollPadding: {
-        header: "140px",
+        header: "140px", // từ lg: header một hàng cộng thanh menu (khoảng 130px)
+        "header-stacked": "200px", // dưới lg: ô tìm kiếm xuống hàng riêng nên header cao khoảng 186px
       },
       // Chuyển động của trang chủ. Người bật "giảm chuyển động" thì chúng bị tắt (xem globals.css).
       keyframes: {

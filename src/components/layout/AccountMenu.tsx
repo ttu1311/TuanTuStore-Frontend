@@ -60,8 +60,8 @@ export default function AccountMenu({ name }: { name: string }) {
         className="inline-flex h-11 items-center gap-1.5 rounded-full px-2 text-ink transition-colors duration-200 hover:bg-surface sm:gap-2 sm:px-3"
       >
         <Icon name="user" size={24} />
-        {/* Tên dài thì cắt bớt bằng "…" (tên đầy đủ hiện khi rê chuột) */}
-        <span aria-hidden="true" className="max-w-[6rem] truncate text-sm font-semibold sm:max-w-[9rem] lg:max-w-[11rem]">
+        {/* Tên dài thì cắt bớt bằng "…" (tên đầy đủ hiện khi rê chuột). Dưới 390px cắt ngắn hơn, để header không thêm một hàng */}
+        <span aria-hidden="true" className="max-w-[4rem] truncate text-sm font-semibold min-[390px]:max-w-[6rem] sm:max-w-[9rem] lg:max-w-[11rem]">
           {name}
         </span>
         <Icon name="chevron-down" size={16} className={`shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />

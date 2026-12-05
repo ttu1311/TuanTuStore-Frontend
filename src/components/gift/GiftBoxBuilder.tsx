@@ -98,8 +98,7 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
     setChosen({ ...chosen, [region]: EMPTY });
   }
 
-  // Cuộn mượt tới một phần của trang (scroll-padding của html chừa chỗ cho Header dính; dưới lg Header cao hơn
-  // nên các đích cuộn có thêm scroll-mt-14)
+  // Cuộn mượt tới một phần của trang (scroll-padding của html chừa chỗ cho Header dính, xem globals.css)
   function scrollToId(id: string) {
     document.getElementById(id)?.scrollIntoView({ block: "start" });
   }
@@ -143,7 +142,7 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
         sticky
         sidebarLabel="Hộp quà của bạn"
         sidebar={
-          <div id="gift-box-panel" className="scroll-mt-14 rounded-xl border border-line bg-white p-6">
+          <div id="gift-box-panel" className="rounded-xl border border-line bg-white p-6">
             <h2 className="font-display text-2xl font-semibold text-ink">Hộp quà của bạn</h2>
             <p className="mt-1 text-sm text-ink-muted">
               Đã chọn {count}/{picks.length} món
@@ -306,7 +305,7 @@ export default function GiftBoxBuilder({ initial }: { initial: BoxCriteria }) {
               : byRegion[region];
             const canExpand = activeCount > 0 && eligible[region].length < byRegion[region].length;
             return (
-              <fieldset key={region} id={`gift-${region}`} className="m-0 min-w-0 scroll-mt-14 border-0 p-0 lg:scroll-mt-0">
+              <fieldset key={region} id={`gift-${region}`} className="m-0 min-w-0 border-0 p-0 lg:scroll-mt-0">
                 <legend className="mb-1 flex items-center gap-2 font-display text-2xl font-semibold text-ink">
                   {regions[region].label}
                 </legend>

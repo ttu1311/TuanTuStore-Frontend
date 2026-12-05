@@ -79,7 +79,7 @@ export default function AdminProductStats() {
                 type="button"
                 aria-pressed={rangeDays === range.days}
                 onClick={() => chooseRange(range.days)}
-                className={`inline-flex min-h-9 items-center rounded-full px-4 text-sm transition-colors duration-200 ${
+                className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-full px-3 text-sm transition-colors duration-200 sm:px-4 ${
                   rangeDays === range.days ? "bg-primary-soft font-semibold text-primary" : "text-ink-muted hover:text-ink"
                 }`}
               >

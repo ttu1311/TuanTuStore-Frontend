@@ -29,7 +29,8 @@
 
   html {
     scroll-behavior: smooth;
-    @apply scroll-pt-header;
+    /* Chừa chỗ cho Header dính khi nhảy tới "#phần" (dưới lg Header cao hơn) */
+    @apply scroll-pt-header-stacked lg:scroll-pt-header;
   }
 
   /* Trang Hộp quà có thanh tóm tắt dính ở đáy (dưới lg): nâng nút Lên đầu trang và thông báo giỏ lên trên thanh
