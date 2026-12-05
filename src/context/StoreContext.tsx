@@ -16,7 +16,7 @@ import CartToast, { type Toast } from "@/components/ui/CartToast";
 import { ADMIN_LOGIN_PATH, hasAdminHint } from "@/lib/adminConstants";
 import { MAX_QUANTITY, cleanQuantity, getCartLines, maxOrderable, selectedLines } from "@/lib/cart";
 import { applyCodes, isSystemCode, type AppliedCodes } from "@/lib/coupons";
-import { customerCanCancel, formatOrderCode, isNotShipped, orderNumberFromCode, samePhone, type CheckoutFields } from "@/lib/orders";
+import { customerCanCancel, formatOrderCode, isNotShipped, orderNumberFromCode, samePhone, statusChangeProblem, type CheckoutFields } from "@/lib/orders";
 import { isSamePassword } from "@/lib/password";
 import { createProductId, type ProductInput } from "@/lib/products";
 import {
@@ -237,6 +237,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const saveCart = (next: CartItem[]) => persist(STORAGE_KEYS.cart, next, setCart);
   const saveWishlists = (next: Record<string, string[]>) => persist(STORAGE_KEYS.wishlists, next, setWishlists);
   const saveCoupons = (next: Coupon[]) => persist(STORAGE_KEYS.coupons, next, setCoupons);
+
+  // Mọi thao tác đơn hàng có đổi kho đi qua đây: lưu kho trước, rồi lưu đơn; lưu đơn thất bại thì đặt lại kho như cũ.
+  function saveStockAndOrders(nextProducts: Product[], nextOrders: Order[]) {
+    const previousProducts = products;
+    if (!saveProducts(nextProducts)) return false;
+    if (saveOrders(nextOrders)) return true;
+    saveProducts(previousProducts);
+    return false;
+  }
 
   // ---------- Sản phẩm (Admin) ----------
 
@@ -507,12 +516,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     // Trừ kho trước; nếu không lưu được đơn thì trả lại kho như cũ.
     // TẠM THỜI (chưa có backend): kho chỉ đúng trên trình duyệt này. Kho thật cần server trừ kho trong một giao dịch.
-    const previousProducts = products;
-    if (!saveProducts(changeStock(products, items, -1))) {
-      return { ok: false, message: "Không thể lưu đơn hàng. Giỏ hàng của bạn vẫn được giữ nguyên, vui lòng thử lại." };
-    }
-    if (!saveOrders([...orders, order])) {
-      saveProducts(previousProducts);
+    if (!saveStockAndOrders(changeStock(products, items, -1), [...orders, order])) {
       return { ok: false, message: "Không thể lưu đơn hàng. Giỏ hàng của bạn vẫn được giữ nguyên, vui lòng thử lại." };
     }
     writeJSON(STORAGE_KEYS.orderSeq, lastNumber + 1);
@@ -528,15 +532,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const order = orders.find((item) => item.code === code);
     if (!order) return fail("Đơn hàng này không còn tồn tại.");
     if (order.status === status) return OK;
-    // Đơn đã hủy là trạng thái cuối: hàng đã trả về kho, mở lại sẽ làm sai tồn kho
-    if (order.status === "CANCELLED") return fail("Đơn đã hủy không thể đổi trạng thái. Hãy để khách đặt đơn mới.");
-    if (status === "CANCELLED") {
-      if (!isNotShipped(order.status)) return fail("Chỉ hủy được đơn chưa giao (Chờ xác nhận hoặc Đã xác nhận).");
-      // Hủy đơn chưa giao: trả hàng lại kho
-      if (!saveProducts(changeStock(products, order.items, +1))) return fail(SAVE_ERROR);
-    }
+    const problem = statusChangeProblem(order.status, status);
+    if (problem) return fail(problem);
     const next = orders.map((item) => (item.code === code ? { ...item, status } : item));
-    return saveOrders(next) ? OK : fail(SAVE_ERROR);
+    // Hủy đơn chưa giao: trả hàng lại kho
+    const saved = status === "CANCELLED" ? saveStockAndOrders(changeStock(products, order.items, +1), next) : saveOrders(next);
+    return saved ? OK : fail(SAVE_ERROR);
   }
 
   function cancelOrderByCustomer(code: string, phone?: string): ActionResult {
@@ -548,15 +549,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (!customerCanCancel(order)) {
       return fail("Cửa hàng đã xác nhận đơn này nên không thể hủy nữa. Cần thay đổi, vui lòng liên hệ cửa hàng.");
     }
-    // Trả hàng lại kho trước; nếu không lưu được đơn thì đặt lại kho như cũ
-    const previousProducts = products;
-    if (!saveProducts(changeStock(products, order.items, +1))) return fail(SAVE_ERROR);
     const next = orders.map((item) => (item.code === code ? { ...item, status: "CANCELLED" as const, cancelledByCustomer: true as const } : item));
-    if (!saveOrders(next)) {
-      saveProducts(previousProducts);
-      return fail(SAVE_ERROR);
-    }
-    return OK;
+    return saveStockAndOrders(changeStock(products, order.items, +1), next) ? OK : fail(SAVE_ERROR);
   }
 
   function confirmPayment(code: string): ActionResult {
@@ -564,6 +558,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const order = orders.find((item) => item.code === code);
     if (!order) return fail("Đơn hàng này không còn tồn tại.");
     if (order.paymentMethod !== "BANK_TRANSFER") return fail("Đơn này thanh toán khi nhận hàng.");
+    if (order.status === "CANCELLED") return fail("Đơn đã hủy nên không xác nhận thanh toán được.");
     // Xác nhận lần hai không làm gì (không ghi đè ngày đã nhận tiền)
     if (order.paymentStatus === "PAID") return OK;
     const next = orders.map((item) =>
@@ -584,10 +579,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (!isAdmin) return fail(NO_PERMISSION);
     const order = orders.find((item) => item.code === code);
     if (!order) return OK;
-    if (!saveOrders(orders.filter((item) => item.code !== code))) return fail(SAVE_ERROR);
+    const next = orders.filter((item) => item.code !== code);
     // Xóa đơn chưa giao: trả hàng lại kho (đơn đã hủy thì đã trả lúc hủy; đơn đã giao thì hàng đã đi)
-    if (isNotShipped(order.status)) saveProducts(changeStock(products, order.items, +1));
-    return OK;
+    const saved = isNotShipped(order.status) ? saveStockAndOrders(changeStock(products, order.items, +1), next) : saveOrders(next);
+    return saved ? OK : fail(SAVE_ERROR);
   }
 
   // ---------- Yêu thích (lưu theo tài khoản) ----------

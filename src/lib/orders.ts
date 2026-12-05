@@ -25,6 +25,22 @@ export function isNotShipped(status: OrderStatus) {
   return status === "PENDING" || status === "CONFIRMED";
 }
 
+// "Đã hủy" và "Hoàn thành" là trạng thái cuối: Admin không đổi được nữa
+export function isFinalStatus(status: OrderStatus) {
+  return status === "CANCELLED" || status === "COMPLETED";
+}
+
+// Admin đổi một đơn từ trạng thái `from` sang `to` được không: trả về lý do không được, hoặc null nếu được.
+// Đơn "Đang giao" chỉ đi tiếp: nếu quay về trạng thái chưa giao thì hủy / xóa đơn sẽ trả vào kho số hàng đã rời cửa hàng.
+export function statusChangeProblem(from: OrderStatus, to: OrderStatus): string | null {
+  if (from === to) return null;
+  if (from === "CANCELLED") return "Đơn đã hủy không thể đổi trạng thái. Hãy để khách đặt đơn mới.";
+  if (from === "COMPLETED") return "Đơn đã hoàn thành không thể đổi trạng thái.";
+  if (to === "CANCELLED") return isNotShipped(from) ? null : "Chỉ hủy được đơn chưa giao (Chờ xác nhận hoặc Đã xác nhận).";
+  if (from === "SHIPPING" && isNotShipped(to)) return "Đơn đang giao không thể quay về trạng thái chưa giao.";
+  return null;
+}
+
 export const orderStatusLabels: Record<OrderStatus, string> = {
   PENDING: "Chờ xác nhận",
   CONFIRMED: "Đã xác nhận",
@@ -95,17 +111,19 @@ export function adminOrdersUrl(filter: { status?: OrderStatus | null; awaitingPa
   return text ? `${ADMIN_ORDERS_PATH}?${text}` : ADMIN_ORDERS_PATH;
 }
 
-// Đơn chuyển khoản chưa nhận tiền (đơn đã hủy thì thôi)
+// Đơn chuyển khoản chưa nhận tiền (đơn đã hủy thì thôi, xem paymentStatusOf)
 export function isAwaitingPayment(order: Order) {
-  return order.status !== "CANCELLED" && paymentStatusOf(order) === "UNPAID";
+  return paymentStatusOf(order) === "UNPAID";
 }
 
-// Trạng thái thanh toán của một đơn: null với đơn COD (trả khi nhận hàng).
+// Trạng thái thanh toán của một đơn: null với đơn COD (trả khi nhận hàng), và với đơn chuyển khoản đã hủy mà chưa nhận tiền
+// (không còn gì để chờ hay để xác nhận). Đơn đã hủy SAU KHI nhận tiền vẫn là "Đã thanh toán".
 // Đơn chuyển khoản tạo trước khi có trường này được coi là chưa thanh toán.
 // Đơn chuyển khoản có tổng 0₫ (mã giảm hết tạm tính và miễn phí vận chuyển) không còn gì để trả: coi như đã thanh toán.
 export function paymentStatusOf(order: Order): PaymentStatus | null {
   if (order.paymentMethod !== "BANK_TRANSFER") return null;
   if (order.total <= 0) return "PAID";
+  if (order.status === "CANCELLED" && order.paymentStatus !== "PAID") return null;
   return order.paymentStatus ?? "UNPAID";
 }
 

@@ -9,11 +9,12 @@ import { formatAddress } from "@/lib/address";
 import { formatDate, formatVND } from "@/lib/format";
 import {
   adminOrderStatuses,
-  isNotShipped,
+  isFinalStatus,
   orderStatusLabels,
   paymentMethodLabels,
   paymentStatusLabels,
   paymentStatusOf,
+  statusChangeProblem,
 } from "@/lib/orders";
 import type { Order, OrderStatus } from "@/types";
 
@@ -157,7 +158,7 @@ export default function AdminOrderRow({ order, accountText }: { order: Order; ac
                 <select
                   id={`status-${order.code}`}
                   value={selected}
-                  disabled={order.status === "CANCELLED"} // đơn đã hủy là trạng thái cuối
+                  disabled={isFinalStatus(order.status)} // "Đã hủy" và "Hoàn thành" là trạng thái cuối
                   onChange={(event) => {
                     setSelected(event.target.value as OrderStatus);
                     setMessage(null);
@@ -165,12 +166,8 @@ export default function AdminOrderRow({ order, accountText }: { order: Order; ac
                   className={selectStyle}
                 >
                   {adminOrderStatuses.map((status) => (
-                    // Chỉ hủy được đơn chưa giao
-                    <option
-                      key={status}
-                      value={status}
-                      disabled={status === "CANCELLED" && order.status !== "CANCELLED" && !isNotShipped(order.status)}
-                    >
+                    // Trạng thái không chuyển tới được thì mờ (statusChangeProblem)
+                    <option key={status} value={status} disabled={statusChangeProblem(order.status, status) !== null}>
                       {orderStatusLabels[status]}
                     </option>
                   ))}
