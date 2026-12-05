@@ -15,6 +15,7 @@ import {
   type CouponFormErrors,
   type CouponFormValues,
 } from "@/lib/coupons";
+import { FREE_SHIPPING_MIN } from "@/lib/cart";
 import { formatVND } from "@/lib/format";
 import type { CouponKind } from "@/types";
 
@@ -127,7 +128,7 @@ export default function AdminCoupons() {
                     checked={values.kind === kind}
                     onChange={() => {
                       setValues({ ...values, kind, value: "", maxDiscount: "" });
-                      setErrors({ ...errors, value: undefined, maxDiscount: undefined });
+                      setErrors({ ...errors, value: undefined, maxDiscount: undefined, minSubtotal: undefined }); // lỗi cũ có thể chỉ đúng với loại trước
                     }}
                     className="h-4 w-4 accent-primary"
                   />
@@ -146,7 +147,10 @@ export default function AdminCoupons() {
           {values.kind === "AMOUNT" &&
             field("value", "Số tiền giảm (₫)", "Từ 1.000₫. Không giảm quá tạm tính của đơn", { placeholder: "50.000", inputMode: "numeric" })}
 
-          {field("minSubtotal", "Đơn tối thiểu (₫)", "Không bắt buộc. Tạm tính phải từ mức này", { placeholder: "300.000", inputMode: "numeric" })}
+          {values.kind === "FREE_SHIPPING"
+            ? // Từ FREE_SHIPPING_MIN đơn đã miễn phí sẵn, nên validateCouponForm không nhận mức đó
+              field("minSubtotal", "Đơn tối thiểu (₫)", `Không bắt buộc. Phải dưới ${formatVND(FREE_SHIPPING_MIN)}`, { placeholder: "150.000", inputMode: "numeric" })
+            : field("minSubtotal", "Đơn tối thiểu (₫)", "Không bắt buộc. Tạm tính phải từ mức này", { placeholder: "300.000", inputMode: "numeric" })}
           {field("usageLimit", "Tổng số lượt dùng", "Không bắt buộc. Số nguyên dương, ví dụ 100 hay 1.000; để trống = không giới hạn", { placeholder: "100", inputMode: "numeric" })}
         </div>
 
