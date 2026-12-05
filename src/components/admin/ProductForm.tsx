@@ -307,7 +307,10 @@ export default function ProductForm({ initialValues = emptyProductForm, submitLa
               </label>
             ))}
           </div>
-          <p className={hintStyle}>Khách lọc sản phẩm theo dịp ở trang Sản phẩm; Hộp quà Ba Miền cũng chọn món theo dịp.</p>
+          <p className={hintStyle}>
+            Hộp quà Ba Miền chọn món theo dịp. Dịp cũng hiện ở trang chi tiết, và tạo hai gợi ý “Quà biếu”, “Ăn vặt, nhâm nhi” ở trang
+            Sản phẩm.
+          </p>
         </fieldset>
 
         {/* Câu chuyện sản phẩm: hiện ở trang chi tiết; ô nào để trống thì không hiện */}

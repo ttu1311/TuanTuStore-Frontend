@@ -3,6 +3,7 @@ import { PASSPORT_COUPON, WELCOME_COUPON } from "@/lib/coupons";
 import { formatVND } from "@/lib/format";
 import { orderStatuses, orderStatusLabels } from "@/lib/orders";
 import { storeContact } from "@/data/contact";
+import { photoCreditGroups, type PhotoCreditGroup } from "@/data/photoCredits";
 import { bankAccount } from "@/data/payment";
 
 // Nội dung các trang hướng dẫn và chính sách (/thong-tin/<slug>), liên kết từ Footer.
@@ -23,6 +24,7 @@ export type InfoPage = {
   description: string; // một câu, dùng cho thẻ meta và dưới tiêu đề
   sections?: InfoSection[];
   faq?: { question: string; answer: string }[];
+  photoGroups?: PhotoCreditGroup[]; // trang "Nguồn ảnh": danh sách ghi công (trang này không phải chính sách mẫu)
 };
 
 const shipping = formatVND(SHIPPING_FEE);
@@ -39,7 +41,7 @@ export const infoPages: InfoPage[] = [
       {
         heading: "Đặt hàng trong 5 bước",
         steps: [
-          "Tìm đặc sản: gõ tên món vào ô tìm kiếm, hoặc chọn một miền ở khối “Hành trình ba miền” trên trang chủ. Ở trang Sản phẩm bạn có thể lọc theo vùng miền, tỉnh thành, thương hiệu và khoảng giá.",
+          "Tìm đặc sản: gõ tên món vào ô tìm kiếm, hoặc chọn một miền ở khối “Hành trình ba miền” trên trang chủ. Ở trang Sản phẩm bạn có thể lọc theo vùng miền, tỉnh thành và khoảng giá, hoặc chọn một ô ở hàng “Gợi ý nhanh”.",
           "Bấm “Thêm vào giỏ” ở sản phẩm bạn muốn mua. Số trên biểu tượng giỏ hàng cho biết giỏ đang có bao nhiêu món.",
           "Mở giỏ hàng để kiểm tra số lượng, xóa món không cần, và xem còn bao nhiêu nữa thì được miễn phí vận chuyển.",
           "Bấm “Mua hàng”. Bạn cần đăng nhập (hoặc đăng ký tài khoản) để đặt hàng; giỏ hàng vẫn được giữ nguyên. Sau đó điền họ tên, số điện thoại và địa chỉ giao hàng (hoặc dùng địa chỉ mặc định trong tài khoản), rồi chọn phương thức thanh toán.",
@@ -216,19 +218,28 @@ export const infoPages: InfoPage[] = [
         list: [
           "Khi đăng ký: họ tên, email, số điện thoại và mật khẩu.",
           "Khi đặt hàng: họ tên, số điện thoại, email, địa chỉ giao hàng, ghi chú và các sản phẩm đã mua.",
-          "Giỏ hàng và các sản phẩm bạn vừa xem.",
+          "Giỏ hàng, sản phẩm yêu thích và đánh giá bạn viết.",
+          "Các sản phẩm bạn vừa xem, số lượt xem và những từ khóa bạn tìm gần đây.",
         ],
       },
       {
         heading: "Thông tin được lưu ở đâu",
         paragraphs: [
-          "Website này không có máy chủ: mọi thông tin chỉ được lưu trong bộ nhớ (localStorage) của chính trình duyệt bạn đang dùng, không gửi đi đâu cả. Trình duyệt khác, máy khác hoặc khi bạn xóa dữ liệu trang web thì sẽ không còn thấy các thông tin này.",
+          "Website không có cơ sở dữ liệu trên máy chủ: các thông tin trên chỉ được lưu trong bộ nhớ (localStorage hoặc sessionStorage) của chính trình duyệt bạn đang dùng. Trình duyệt khác, máy khác hoặc khi bạn xóa dữ liệu trang web thì sẽ không còn thấy các thông tin này.",
           "Vì là bản demo, mật khẩu được lưu ở dạng chữ thường trong trình duyệt. Đừng dùng mật khẩu thật mà bạn dùng ở nơi khác.",
         ],
       },
       {
+        heading: "Khi nào có dữ liệu gửi ra ngoài",
+        list: [
+          "Mở trang: như mọi website, máy chủ đặt website nhận địa chỉ trang bạn mở (kể cả từ khóa tìm kiếm hay mã đơn nằm trên địa chỉ) và địa chỉ IP của bạn.",
+          "Đăng ký tài khoản: trang tải ô xác minh CAPTCHA (Cloudflare Turnstile). Kết quả xác minh được gửi tới máy chủ của website rồi tới Cloudflare để kiểm tra; Cloudflare nhận thông tin kỹ thuật của trình duyệt, như địa chỉ IP. Họ tên, email, số điện thoại và mật khẩu của bạn không được gửi đi.",
+          "Tìm bằng giọng nói (nút micro ở ô tìm kiếm): dùng tính năng nhận dạng giọng nói của trình duyệt, nên âm thanh được gửi tới máy chủ của hãng trình duyệt (Chrome gửi tới Google) để chuyển thành chữ. Trình duyệt hỏi xin quyền dùng micro; bạn không bấm nút này thì không có âm thanh nào được gửi.",
+        ],
+      },
+      {
         heading: "Mục đích sử dụng",
-        paragraphs: ["Thông tin chỉ dùng để hiển thị tài khoản, giỏ hàng và đơn hàng của bạn trên chính website này."],
+        paragraphs: ["Thông tin lưu trong trình duyệt chỉ dùng để hiển thị tài khoản, giỏ hàng và đơn hàng của bạn trên chính website này."],
       },
     ],
   },
@@ -257,6 +268,30 @@ export const infoPages: InfoPage[] = [
         paragraphs: ["Bạn chịu trách nhiệm với thông tin mình nhập. Không dùng thông tin cá nhân thật hoặc mật khẩu thật trên bản demo này."],
       },
     ],
+  },
+  {
+    slug: "nguon-anh",
+    group: "Chính sách",
+    title: "Nguồn ảnh",
+    description: "Tác giả và giấy phép của ảnh, bản đồ và phông chữ dùng trên website.",
+    sections: [
+      {
+        heading: "Ảnh sản phẩm",
+        paragraphs: [
+          "Ảnh sản phẩm lấy từ Wikimedia Commons; mỗi ảnh đã được cắt thành hình vuông và thu nhỏ. Danh sách từng ảnh ở bên dưới.",
+          "“Ảnh minh họa” là ảnh cùng loại sản phẩm nhưng không chụp tại địa phương trong tên món, hoặc trang nguồn không ghi nơi chụp.",
+        ],
+      },
+      {
+        heading: "Hình ảnh và phông chữ khác",
+        list: [
+          "Ảnh banner trang chủ: do chủ cửa hàng cung cấp; là ảnh minh họa, không phải món nào trong ảnh cũng đang bán.",
+          "Bản đồ Việt Nam ở trang chủ: dựng từ dữ liệu Natural Earth (phạm vi công cộng), đã đơn giản hóa; chỉ để minh họa, không dùng để tra cứu.",
+          "Phông chữ Lora: của Cyreal (The Lora Project Authors), giấy phép SIL Open Font License 1.1.",
+        ],
+      },
+    ],
+    photoGroups: photoCreditGroups,
   },
 ];
 

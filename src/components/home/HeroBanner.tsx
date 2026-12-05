@@ -57,7 +57,7 @@ const slides: Slide[] = [
     accent: "miền Trung",
     accentClass: "text-brown",
     paper: "bg-brown-soft",
-    intro: "Bánh khô mè Cẩm Lệ, mè xửng Huế, tỏi Lý Sơn, nước mắm Nam Ô.",
+    intro: "Bánh khô mè Cẩm Lệ, mè xửng Huế, tỏi Lý Sơn, nước mắm Phan Thiết.",
     tab: "Miền Trung",
     cta: "Xem đặc sản Miền Trung",
     href: "/san-pham?region=trung",
