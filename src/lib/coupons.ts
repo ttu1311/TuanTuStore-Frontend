@@ -181,6 +181,13 @@ function parseNumber(text: string) {
   return /^\d+$/.test(digits) ? Number(digits) : NaN;
 }
 
+// Phần trăm chỉ nhận số nguyên: dấu chấm, dấu phẩy ở đây không phải dấu hàng nghìn ("2,5" không được hiểu thành 25)
+function parsePercent(text: string) {
+  const digits = text.trim();
+  if (digits === "") return undefined;
+  return /^\d+$/.test(digits) ? Number(digits) : NaN;
+}
+
 // Kiểm tra form; trả về lỗi theo từng ô, hoặc mã đã sẵn sàng để lưu
 export function validateCouponForm(
   values: CouponFormValues,
@@ -194,9 +201,9 @@ export function validateCouponForm(
   else if (code === WELCOME_COUPON.code) errors.code = "Mã này là mã hệ thống cho đơn đầu tiên, không tạo trùng được";
   else if (existing.some((coupon) => coupon.code === code)) errors.code = "Mã này đã có";
 
-  const value = parseNumber(values.value);
-  if (values.kind === "PERCENT" && !(value !== undefined && Number.isInteger(value) && value >= 1 && value <= 100)) {
-    errors.value = "Nhập số phần trăm từ 1 đến 100";
+  const value = values.kind === "PERCENT" ? parsePercent(values.value) : parseNumber(values.value);
+  if (values.kind === "PERCENT" && !(value !== undefined && value >= 1 && value <= 100)) {
+    errors.value = "Nhập số nguyên từ 1 đến 100 (không nhận số lẻ như 2,5)";
   }
   if (values.kind === "AMOUNT" && !(value !== undefined && value >= 1000)) errors.value = "Nhập số tiền từ 1.000₫ trở lên";
 

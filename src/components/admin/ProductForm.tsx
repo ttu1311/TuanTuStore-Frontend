@@ -23,7 +23,9 @@ import { regionKeys, regions } from "@/lib/regions";
 type ProductFormProps = {
   initialValues?: ProductFormValues; // trống khi thêm, là sản phẩm hiện có khi sửa
   submitLabel: string;
-  onSave: (input: ProductInput) => ActionResult; // addProduct hoặc updateProduct
+  // addProduct hoặc updateProduct. stockEdited: Admin có sửa ô tồn kho so với lúc mở form không
+  onSave: (input: ProductInput, changes: { stockEdited: boolean }) => ActionResult;
+  currentStock?: number; // chỉ khi sửa: số đang có trong kho lúc này
 };
 
 const labelStyle = "mb-1.5 block text-sm font-medium text-ink";
@@ -52,10 +54,13 @@ const fieldOrder: (keyof ProductFormErrors)[] = [
 ];
 
 // Form thêm / sửa sản phẩm (Admin). Sản phẩm được lưu vào localStorage.
-export default function ProductForm({ initialValues = emptyProductForm, submitLabel, onSave }: ProductFormProps) {
+export default function ProductForm({ initialValues = emptyProductForm, submitLabel, onSave, currentStock }: ProductFormProps) {
   const { products } = useStore();
   const router = useRouter();
   const [values, setValues] = useState<ProductFormValues>(initialValues);
+  const [openedStock] = useState(initialValues.stock); // số trong ô tồn kho lúc mở form
+  // Kho đổi sau khi mở form (đơn hàng ở tab khác): nói rõ cho Admin biết
+  const stockChangedElsewhere = currentStock !== undefined && String(currentStock) !== openedStock;
   const [errors, setErrors] = useState<ProductFormErrors>({});
   const [saveError, setSaveError] = useState("");
   // Ảnh xem trước đã tải được chưa? Nhớ theo từng đường dẫn, để báo đường dẫn sai trước khi lưu.
@@ -93,7 +98,7 @@ export default function ProductForm({ initialValues = emptyProductForm, submitLa
       return;
     }
 
-    const result = onSave(input);
+    const result = onSave(input, { stockEdited: values.stock.trim() !== openedStock });
     if (result.ok) router.push("/admin/san-pham");
     else setSaveError(result.message);
   }
@@ -206,6 +211,11 @@ export default function ProductForm({ initialValues = emptyProductForm, submitLa
           </label>
           <input type="number" min={0} step={1} {...field("stock")} className={inputClass("stock")} />
           <p className={hintStyle}>Số lượng còn trong kho. Đặt hàng thì tự giảm; 0 = &quot;Hết hàng&quot;.</p>
+          {stockChangedElsewhere && (
+            <p role="status" className="mt-1 text-xs font-medium text-gold-ink">
+              Kho hiện còn {currentStock} (đã đổi từ lúc mở form). Không sửa ô này thì số đó được giữ.
+            </p>
+          )}
           {error("stock")}
         </div>
 

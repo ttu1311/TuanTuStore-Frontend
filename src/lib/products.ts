@@ -1,6 +1,6 @@
 // Các hàm hỗ trợ cho sản phẩm: những gì các trang hiển thị, và quy tắc của form sản phẩm Admin.
 import type { Product, Region } from "@/types";
-import { isRegion, regionKeys } from "@/lib/regions";
+import { isRegion, regionKeys, regions } from "@/lib/regions";
 import { slugify } from "@/lib/text";
 import { dayKey, dayNumber } from "@/lib/vnDate";
 import { findOccasion, occasions as allOccasions } from "@/data/occasions";
@@ -300,6 +300,14 @@ export function createProductId(name: string, existingIds: string[]) {
 
 // ---------- Form sản phẩm Admin ----------
 
+// Sản phẩm sau khi Admin sửa. Id, ngày tạo và ngày thêm không bao giờ đổi, nên các liên kết, giỏ hàng và đơn hàng cũ vẫn hoạt động
+// (sửa không làm món thành "Mới"). keepStock: Admin không sửa ô tồn kho thì giữ số HIỆN TẠI, không ghi lại số lúc mở form
+// (trong lúc đó đơn hàng ở tab khác có thể đã trừ kho).
+export function editedProduct(current: Product, input: ProductInput, keepStock: boolean): Product {
+  const { id, createdAt, addedAt, stock } = current;
+  return { ...input, id, createdAt, addedAt, ...(keepStock ? { stock } : {}) };
+}
+
 // Form giữ mọi giá trị dạng chữ (đó là những gì <input> trả về)
 export type ProductFormValues = {
   name: string;
@@ -406,6 +414,13 @@ export function validateProductForm(values: ProductFormValues): { errors: Produc
   if (!text("brand")) errors.brand = "Vui lòng chọn thương hiệu";
   if (!text("origin")) errors.origin = "Vui lòng chọn tỉnh / thành phố";
   else if (!isKnownProvince(text("origin"))) errors.origin = "Vui lòng chọn tỉnh / thành phố trong danh sách (sau sáp nhập)";
+  else if (isRegion(region)) {
+    // Miền phải đúng với tỉnh: trang Sản phẩm đọc `region`, còn bộ lọc Admin và lưới tỉnh tính theo tỉnh
+    const provinceRegion = regionOfProvince(text("origin"));
+    if (provinceRegion && provinceRegion !== region) {
+      errors.origin = `${text("origin")} thuộc ${regions[provinceRegion].label}. Hãy chọn lại vùng miền hoặc tỉnh.`;
+    }
+  }
   if (!text("pack")) errors.pack = "Vui lòng nhập quy cách";
   if (!text("shortDescription")) errors.shortDescription = "Vui lòng nhập mô tả ngắn";
   if (!text("description")) errors.description = "Vui lòng nhập mô tả chi tiết";

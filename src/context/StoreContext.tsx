@@ -18,7 +18,7 @@ import { MAX_QUANTITY, cleanQuantity, getCartLines, maxOrderable, selectedLines 
 import { applyCodes, isSystemCode, type AppliedCodes } from "@/lib/coupons";
 import { customerCanCancel, formatOrderCode, isNotShipped, orderNumberFromCode, samePhone, statusChangeProblem, type CheckoutFields } from "@/lib/orders";
 import { isSamePassword } from "@/lib/password";
-import { createProductId, type ProductInput } from "@/lib/products";
+import { createProductId, editedProduct, type ProductInput } from "@/lib/products";
 import {
   STORAGE_KEYS,
   clearCurrentUserId,
@@ -81,7 +81,8 @@ type StoreValue = {
 
   // Sản phẩm (Admin)
   addProduct: (input: ProductInput) => ActionResult;
-  updateProduct: (id: string, input: ProductInput) => ActionResult;
+  // keepStock: Admin không sửa ô tồn kho, giữ số hiện tại trong kho
+  updateProduct: (id: string, input: ProductInput, options?: { keepStock?: boolean }) => ActionResult;
   deleteProduct: (id: string) => ActionResult;
 
   // Giỏ hàng
@@ -261,11 +262,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return saveProducts([...products, product]) ? OK : fail(SAVE_ERROR);
   }
 
-  function updateProduct(id: string, input: ProductInput): ActionResult {
+  function updateProduct(id: string, input: ProductInput, { keepStock = false }: { keepStock?: boolean } = {}): ActionResult {
     if (!isAdmin) return fail(NO_PERMISSION);
     if (!products.some((p) => p.id === id)) return fail("Sản phẩm này không còn tồn tại.");
-    // Id, ngày tạo và ngày thêm không bao giờ đổi, nên các liên kết, giỏ hàng và đơn hàng cũ vẫn hoạt động (sửa không làm món thành "Mới")
-    const next = products.map((p) => (p.id === id ? { ...input, id: p.id, createdAt: p.createdAt, addedAt: p.addedAt } : p));
+    const next = products.map((p) => (p.id === id ? editedProduct(p, input, keepStock) : p));
     return saveProducts(next) ? OK : fail(SAVE_ERROR);
   }
 

@@ -136,7 +136,7 @@ export default function AdminCoupons() {
 
           {values.kind === "PERCENT" && (
             <>
-              {field("value", "Giảm bao nhiêu %", "Từ 1 đến 100", { placeholder: "30", inputMode: "numeric" })}
+              {field("value", "Giảm bao nhiêu %", "Số nguyên từ 1 đến 100", { placeholder: "30", inputMode: "numeric" })}
               {field("maxDiscount", "Giảm tối đa (₫)", "Không bắt buộc. Ví dụ 100.000", { placeholder: "100.000", inputMode: "numeric" })}
             </>
           )}

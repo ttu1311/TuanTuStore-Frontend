@@ -25,11 +25,13 @@ export default function EditProductView({ id }: { id: string }) {
 
   return (
     <ProductForm
-      // key: nếu sản phẩm thay đổi ở tab khác, form bắt đầu lại từ các giá trị đã lưu
+      // key: mở sản phẩm khác thì form bắt đầu lại. Sản phẩm đổi ở tab khác thì form KHÔNG đổi theo (giữ chữ Admin đang gõ),
+      // riêng tồn kho chỉ được lưu khi Admin sửa ô đó.
       key={product.id}
       initialValues={productToFormValues(product)}
+      currentStock={product.stock}
       submitLabel="Lưu thay đổi"
-      onSave={(input) => updateProduct(product.id, input)}
+      onSave={(input, { stockEdited }) => updateProduct(product.id, input, { keepStock: !stockEdited })}
     />
   );
 }
