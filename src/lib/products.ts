@@ -102,7 +102,6 @@ export function sortNewestFirst(products: Product[]) {
 }
 
 export const BEST_SELLER_COUNT = 8;
-export const TOP_BADGE_COUNT = 3; // chỉ 3 món bán nhiều nhất mới có nhãn "Top 1/2/3"
 
 // Thứ tự bán chạy, HOÀN TOÀN do khách mua quyết định (Admin không xếp được): số lượng đã bán nhiều nhất trước
 // (tổng số lượng trong các đơn, trừ đơn đã hủy). Bằng nhau, kể cả khi chưa bán được gì: nhiều lượt xem hơn
@@ -116,21 +115,12 @@ function compareBySales(sold: Map<string, number>, views: Record<string, number>
 }
 
 // Món còn hàng theo thứ tự bán chạy ở trên, tối đa 8 (trang chủ: món tiêu biểu từng miền và các kệ sản phẩm). Cửa hàng chưa bán được gì thì danh sách vẫn đầy
-// (theo lượt xem rồi món mới), nhưng chưa món nào có nhãn "Top" (xem topSellerRanks).
+// (theo lượt xem rồi món mới), nhưng chưa món nào có nhãn "Bán chạy" (xem productBadges).
 export function getBestSellers(products: Product[], sold: Map<string, number>, views: Record<string, number>) {
   return products
     .filter((product) => product.stock > 0)
     .sort(compareBySales(sold, views))
     .slice(0, BEST_SELLER_COUNT);
-}
-
-// Nhãn "Top n" trên thẻ sản phẩm: chỉ món ĐÃ BÁN ĐƯỢC mới có, lấy TOP_BADGE_COUNT món đầu. id -> 1, 2, 3.
-export function topSellerRanks(products: Product[], sold: Map<string, number>, views: Record<string, number>) {
-  const top = products
-    .filter((product) => (sold.get(product.id) ?? 0) > 0)
-    .sort(compareBySales(sold, views))
-    .slice(0, TOP_BADGE_COUNT);
-  return new Map(top.map((product, index) => [product.id, index + 1]));
 }
 
 // ---------- Nhãn "Bán chạy" / "Mới" trên thẻ sản phẩm (trang Sản phẩm) ----------
@@ -149,7 +139,7 @@ function addedRecently(product: Product, today: number) {
   return age >= 0 && age < NEW_WITHIN_DAYS;
 }
 
-// id -> nhãn. "Bán chạy": cùng thứ tự với nhãn "Top n" (số lượng đã bán, rồi lượt xem); 3 món đầu có hạng 1–3 ("Top n"),
+// id -> nhãn. "Bán chạy": xếp theo số lượng đã bán, rồi lượt xem (compareBySales); 3 món đầu có hạng 1–3 ("Top n"),
 // các món sau chỉ ghi "Bán chạy". "Mới": sản phẩm quản trị viên thêm trong 30 ngày gần nhất, mới nhất trước, tối đa BADGE_NEW_COUNT;
 // món đã là "Bán chạy" thì giữ nhãn đó, không chiếm chỗ của nhãn "Mới".
 export function productBadges(products: Product[], sold: Map<string, number>, views: Record<string, number>, now = Date.now()) {

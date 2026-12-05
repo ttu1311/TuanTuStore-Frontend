@@ -41,12 +41,9 @@ export function OrdersPanel() {
   ) : null;
 }
 
+// WishlistSection tự dựng khung, vì khung trên điện thoại khác nhau khi danh sách trống và khi có món
 export function WishlistPanel() {
-  return (
-    <AccountCard>
-      <WishlistSection />
-    </AccountCard>
-  );
+  return <WishlistSection />;
 }
 
 export function PassportPanel() {

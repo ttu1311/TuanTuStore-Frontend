@@ -5,7 +5,7 @@ import { formatVND } from "@/lib/format";
 import type { Product } from "@/types";
 
 // Một dòng sản phẩm nhỏ cho Sidebar: ảnh, tên, vùng miền và giá, tất cả là một liên kết tới trang sản phẩm.
-// (ProductCard đầy đủ, có "Thêm vào giỏ", quá lớn cho một cột hẹp.)
+// (Thẻ đầy đủ CatalogProductCard, có "Thêm vào giỏ", quá lớn cho một cột hẹp.)
 export default function ProductMiniCard({ product }: { product: Product }) {
   return (
     <Link href={`/san-pham/${product.id}`} className="group flex items-center gap-3 py-3">
