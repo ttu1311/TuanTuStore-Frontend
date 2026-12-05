@@ -2,7 +2,8 @@
 //
 // Mỗi địa chỉ IP nhập sai liên tiếp thì phải chờ lâu dần trước lần thử kế tiếp: 1, 2, 4, 8, 16… giây, tối đa 5 phút.
 // Nhập đúng thì xóa bộ đếm của IP đó. Chỉ tính theo IP (không có bộ đếm chung), để người khác dò sai
-// không khóa được chính quản trị viên.
+// không khóa được chính quản trị viên. Mỗi IP chỉ được MỘT lần thử đang kiểm tra tại một thời điểm (beginAttempt),
+// để gửi nhiều yêu cầu cùng lúc không lách được thời gian chờ.
 //
 // ⚠️ GIỚI HẠN: bộ đếm nằm trong BỘ NHỚ CỦA MỘT INSTANCE server. Trên Vercel, các yêu cầu có thể rơi vào nhiều instance khác nhau
 // và instance bị dừng khi không dùng, nên bộ đếm không dùng chung và có thể bị xóa: nó làm việc dò chậm lại chứ không
@@ -17,6 +18,7 @@ const MAX_ENTRIES = 5000; // giới hạn bộ nhớ: quá thì bỏ các IP cũ
 type Entry = { failures: number; blockedUntil: number; lastSeen: number };
 
 const entries = new Map<string, Entry>();
+const checking = new Set<string>(); // các IP đang có một lần thử chưa kiểm tra xong
 
 function cleanUp(now: number) {
   for (const [ip, entry] of entries) {
@@ -58,4 +60,15 @@ export function recordFailure(ip: string) {
 
 export function recordSuccess(ip: string) {
   entries.delete(ip);
+}
+
+// Giữ chỗ cho một lần thử: false = IP này đang có một lần thử khác chưa xong. Đã true thì PHẢI gọi endAttempt (trong finally).
+export function beginAttempt(ip: string) {
+  if (checking.has(ip)) return false;
+  checking.add(ip);
+  return true;
+}
+
+export function endAttempt(ip: string) {
+  checking.delete(ip);
 }

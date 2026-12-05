@@ -96,7 +96,7 @@ How it works:
    stored on the server, so a session cookie copied elsewhere stays valid until it expires (at most 2 hours), unless
    `ADMIN_SESSION_SECRET` is changed (that ends every session).
 5. **Guessing passwords:** besides Turnstile, every wrong password makes **that IP address** wait longer before the next try:
-   1, 2, 4, 8 … seconds, at most 5 minutes; a correct password resets it. ⚠️ The counter lives in the **memory of one server
+   1, 2, 4, 8 … seconds, at most 5 minutes; a correct password resets it. Only one attempt per IP is checked at a time, so sending many requests at once does not skip the wait. ⚠️ The counter lives in the **memory of one server
    instance**: on Vercel requests can reach different instances, which also stop when idle, so it slows guessing down but is not a
    hard limit. With the Cloudflare **test** keys the CAPTCHA always passes, so set real keys for it to count.
 6. Missing `ADMIN_PASSWORD_HASH` or `ADMIN_SESSION_SECRET`: admin login is refused everywhere (there is no default password), and

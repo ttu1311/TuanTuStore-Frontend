@@ -3,12 +3,12 @@
 // Đăng nhập quản trị, kiểm tra Ở SERVER. Bảo vệ LỐI VÀO GIAO DIỆN ADMIN; dữ liệu cửa hàng vẫn ở localStorage và
 // KHÔNG được bảo vệ (xem src/lib/adminSession.ts).
 //
-// Thứ tự: đã cấu hình chưa -> cùng nguồn -> IP này còn phải chờ không -> dữ liệu gửi lên -> CAPTCHA -> mật khẩu.
-// Mỗi lần sai mật khẩu, IP đó phải chờ lâu dần (src/lib/adminLoginGuard.ts).
+// Thứ tự: đã cấu hình chưa -> cùng nguồn -> IP này còn phải chờ không -> dữ liệu gửi lên -> giữ chỗ cho lần thử -> CAPTCHA -> mật khẩu.
+// Mỗi lần sai mật khẩu, IP đó phải chờ lâu dần, và mỗi IP chỉ kiểm tra một lần thử tại một thời điểm (src/lib/adminLoginGuard.ts).
 import { NextResponse } from "next/server";
 import { ADMIN_HINT_COOKIE, ADMIN_SESSION_COOKIE, ADMIN_SESSION_MAX_AGE } from "@/lib/adminConstants";
-import { recordFailure, recordSuccess, requestIp, secondsUntilAllowed } from "@/lib/adminLoginGuard";
-import { adminConfig, createAdminSession, isHttpsRequest, isSameOrigin, verifyAdminPassword } from "@/lib/adminSession";
+import { beginAttempt, endAttempt, recordFailure, recordSuccess, requestIp, secondsUntilAllowed } from "@/lib/adminLoginGuard";
+import { adminConfig, createAdminSession, isHttpsRequest, isSameOrigin, verifyAdminPassword, type AdminConfig } from "@/lib/adminSession";
 import { isTurnstileToken, turnstileClientIp, turnstileSecretKey, verifyTurnstile } from "@/lib/turnstile";
 
 const EXPECTED_ACTION = "admin-login"; // tên action của widget Turnstile ở trang đăng nhập quản trị
@@ -24,6 +24,13 @@ function reply(status: number, body: Body, retryAfter?: number) {
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// 429 khi IP còn đang phải chờ vì đã nhập sai; null = được thử
+function waitReply(ip: string) {
+  const wait = secondsUntilAllowed(ip);
+  if (wait <= 0) return null;
+  return reply(429, { ok: false, retryAfter: wait, message: `Bạn đã nhập sai nhiều lần. Vui lòng chờ ${wait} giây rồi thử lại.` }, wait);
+}
 
 export async function POST(request: Request) {
   // Thiếu biến môi trường: từ chối ở MỌI môi trường (không có mật khẩu mặc định), và nói rõ thiếu biến nào
@@ -41,10 +48,8 @@ export async function POST(request: Request) {
   if (!isSameOrigin(request)) return reply(403, { ok: false, message: "Yêu cầu không hợp lệ." });
 
   const ip = requestIp(request);
-  const wait = secondsUntilAllowed(ip);
-  if (wait > 0) {
-    return reply(429, { ok: false, retryAfter: wait, message: `Bạn đã nhập sai nhiều lần. Vui lòng chờ ${wait} giây rồi thử lại.` }, wait);
-  }
+  const blocked = waitReply(ip);
+  if (blocked) return blocked;
 
   let password: unknown;
   let token: unknown;
@@ -58,6 +63,22 @@ export async function POST(request: Request) {
   }
   if (!isTurnstileToken(token)) return reply(400, { ok: false, message: "Vui lòng xác nhận bạn không phải robot." });
 
+  // Hỏi lại thời gian chờ (có thể vừa có lần sai trong lúc đọc dữ liệu), rồi giữ chỗ. Từ đây tới khi ghi xong kết quả,
+  // yêu cầu khác của cùng IP bị từ chối.
+  const stillBlocked = waitReply(ip);
+  if (stillBlocked) return stillBlocked;
+  if (!beginAttempt(ip)) {
+    return reply(429, { ok: false, retryAfter: 1, message: "Đang kiểm tra một lần đăng nhập khác. Vui lòng thử lại sau giây lát." }, 1);
+  }
+  try {
+    return await checkAttempt(request, ip, password, token, config);
+  } finally {
+    endAttempt(ip);
+  }
+}
+
+// CAPTCHA, rồi mật khẩu. Chỉ gọi khi đã giữ chỗ cho IP này.
+async function checkAttempt(request: Request, ip: string, password: string, token: string, config: Extract<AdminConfig, { ok: true }>) {
   await pause(ATTEMPT_DELAY_MS);
 
   try {
