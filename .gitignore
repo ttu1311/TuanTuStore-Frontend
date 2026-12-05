@@ -23,3 +23,5 @@ next-env.d.ts
 # File báo cáo ứng dụng Claude tự lưu, và AGENTS.md (bản hướng dẫn cũ cho Codex): không phải mã nguồn
 Claude outputs/
 AGENTS.md
+
+.vscode/
