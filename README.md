@@ -332,7 +332,8 @@ read from `localStorage`. This avoids hydration errors, because the server has n
   rules: the customer must be logged in, each customer uses each code once, a cancelled order gives it back. One order takes at
   most one discount code (the passport code and `CHAOBAN` count as one) plus one free-shipping code (`Order.shippingCoupon`).
   A free-shipping code is refused while the subtotal already ships free (from 300.000₫), so the use is not wasted; its minimum
-  subtotal must therefore be below that. The percent and the total number of uses are whole numbers typed with digits only.
+  subtotal must therefore be below that. The percent is a whole number typed with digits only; the total number of uses is a whole number that may use dots between
+  thousands (`1.000`), while decimals such as `2,5` or `2.5` are refused.
 - **`CHAOBAN`** (welcome code, defined in `src/lib/coupons.ts` like the passport code, not stored with the shop codes): 20.000₫ off
   (capped at the subtotal) for an account with no order except cancelled ones, so a cancelled first order gives it back. Checkout
   shows "Đơn đầu tiên của bạn? Dùng mã CHAOBAN giảm 20.000₫" with an "Áp dụng" button while the customer is eligible and has no

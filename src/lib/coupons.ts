@@ -193,12 +193,18 @@ function parseNumber(text: string) {
   return /^\d+$/.test(digits) ? Number(digits) : NaN;
 }
 
-// Phần trăm và số lượt dùng chỉ nhận số nguyên, gõ toàn chữ số: dấu chấm, dấu phẩy ở đây không phải dấu hàng nghìn
-// ("2,5" không được hiểu thành 25)
+// Phần trăm chỉ nhận số nguyên, gõ toàn chữ số: dấu chấm, dấu phẩy ở đây không phải dấu hàng nghìn ("2,5" không được hiểu thành 25)
 function parseWhole(text: string) {
   const digits = text.trim();
   if (digits === "") return undefined;
   return /^\d+$/.test(digits) ? Number(digits) : NaN;
+}
+
+// Số lượt dùng: số nguyên, được viết dấu chấm ngăn hàng nghìn đúng cách ("1.000", "12.500"). Mọi dạng khác có dấu chấm
+// hoặc dấu phẩy ("2,5", "2.5", "1.00") là số lẻ hoặc gõ nhầm: NaN.
+function parseCount(text: string) {
+  const trimmed = text.trim();
+  return /^[1-9]\d{0,2}(\.\d{3})+$/.test(trimmed) ? Number(trimmed.replace(/\./g, "")) : parseWhole(trimmed);
 }
 
 // Kiểm tra form; trả về lỗi theo từng ô, hoặc mã đã sẵn sàng để lưu
@@ -227,9 +233,9 @@ export function validateCouponForm(
   else if (values.kind === "FREE_SHIPPING" && minSubtotal !== undefined && minSubtotal >= FREE_SHIPPING_MIN) {
     errors.minSubtotal = `Phải dưới ${formatVND(FREE_SHIPPING_MIN)}: từ mức đó đơn đã được miễn phí vận chuyển`;
   }
-  const usageLimit = parseWhole(values.usageLimit);
+  const usageLimit = parseCount(values.usageLimit);
   if (usageLimit !== undefined && !(usageLimit >= 1)) {
-    errors.usageLimit = "Để trống, hoặc nhập số nguyên dương, chỉ gõ chữ số (không nhận số lẻ như 2,5)";
+    errors.usageLimit = "Để trống, hoặc nhập số nguyên dương như 100 hay 1.000 (không nhận số lẻ như 2,5)";
   }
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };

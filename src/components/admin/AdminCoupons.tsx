@@ -147,7 +147,7 @@ export default function AdminCoupons() {
             field("value", "Số tiền giảm (₫)", "Từ 1.000₫. Không giảm quá tạm tính của đơn", { placeholder: "50.000", inputMode: "numeric" })}
 
           {field("minSubtotal", "Đơn tối thiểu (₫)", "Không bắt buộc. Tạm tính phải từ mức này", { placeholder: "300.000", inputMode: "numeric" })}
-          {field("usageLimit", "Tổng số lượt dùng", "Không bắt buộc. Số nguyên dương; để trống = không giới hạn", { placeholder: "100", inputMode: "numeric" })}
+          {field("usageLimit", "Tổng số lượt dùng", "Không bắt buộc. Số nguyên dương, ví dụ 100 hay 1.000; để trống = không giới hạn", { placeholder: "100", inputMode: "numeric" })}
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-4">
