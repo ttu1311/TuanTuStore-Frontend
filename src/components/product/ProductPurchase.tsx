@@ -18,7 +18,7 @@ export default function ProductPurchase({ productId }: { productId: string }) {
   const router = useRouter();
   // Giữ dạng chữ để người dùng có thể xóa trống ô khi đang gõ
   const [quantity, setQuantity] = useState("1");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Số sản phẩm trong ô: từ 1 đến số còn trong kho (tối đa 99)
   function currentAmount() {
@@ -27,16 +27,17 @@ export default function ProductPurchase({ productId }: { productId: string }) {
 
   function handleAdd() {
     const amount = currentAmount();
-    addToCart(productId, amount);
-    setQuantity(String(amount));
     const added = Math.min(amount, Math.max(0, limit - inCart));
-    setMessage(
-      added === 0
-        ? `Giỏ hàng đã có đủ ${limit} sản phẩm còn lại.`
-        : added < amount
-          ? `Chỉ còn ${limit} sản phẩm: đã thêm ${added} vào giỏ hàng.`
-          : `Đã thêm ${amount} sản phẩm vào giỏ hàng.`
-    );
+    const saved = addToCart(productId, amount); // false: giỏ đã đủ số còn lại, hoặc không lưu được
+    setQuantity(String(amount));
+    if (!saved) {
+      setMessage({ ok: false, text: added === 0 ? `Giỏ hàng đã có đủ ${limit} sản phẩm còn lại.` : "Chưa thêm được vào giỏ hàng. Vui lòng thử lại." });
+      return;
+    }
+    setMessage({
+      ok: true,
+      text: added < amount ? `Chỉ còn ${limit} sản phẩm: đã thêm ${added} vào giỏ hàng.` : `Đã thêm ${amount} sản phẩm vào giỏ hàng.`,
+    });
   }
 
   // "Mua ngay": đưa sản phẩm vào giỏ và CHỈ tick sản phẩm này (các món khác trong giỏ không bị mua theo),
@@ -65,7 +66,7 @@ export default function ProductPurchase({ productId }: { productId: string }) {
           value={quantity}
           onChange={(event) => {
             setQuantity(event.target.value);
-            setMessage("");
+            setMessage(null);
           }}
           onBlur={() => setQuantity(String(currentAmount()))}
           className="h-12 w-24 rounded-lg border border-line bg-white px-4 text-ink transition-colors duration-200 focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary-soft"
@@ -92,8 +93,8 @@ export default function ProductPurchase({ productId }: { productId: string }) {
         {product && <WishlistButton productId={product.id} productName={product.name} variant="full" />}
       </div>
 
-      <p role="status" className="mt-3 min-h-6 text-sm font-medium text-primary">
-        {message}
+      <p role="status" className={`mt-3 min-h-6 text-sm font-medium ${message?.ok === false ? "text-sale" : "text-primary"}`}>
+        {message?.text}
       </p>
     </>
   );

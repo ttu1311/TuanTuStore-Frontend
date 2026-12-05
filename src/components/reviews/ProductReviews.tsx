@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import Stars from "@/components/reviews/Stars";
 import { btnBase, btnPrimary, btnSmall } from "@/components/ui/buttons";
-import { useStore } from "@/context/StoreContext";
+import { useStore, type ActionResult } from "@/context/StoreContext";
 import { formatDate } from "@/lib/format";
 import { MAX_COMMENT_LENGTH, formatRating, ratingSummary, reviewEligibility } from "@/lib/reviews";
 import type { Review } from "@/types";
@@ -99,8 +99,14 @@ export default function ProductReviews({ productId }: { productId: string }) {
   );
 }
 
-function ReviewItem({ review, canDelete, onDelete }: { review: Review; canDelete: boolean; onDelete: () => void }) {
+function ReviewItem({ review, canDelete, onDelete }: { review: Review; canDelete: boolean; onDelete: () => ActionResult }) {
   const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState("");
+
+  function remove() {
+    const result = onDelete(); // xóa được thì dòng này biến mất
+    if (!result.ok) setError(result.message);
+  }
   return (
     <li className="py-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -120,7 +126,7 @@ function ReviewItem({ review, canDelete, onDelete }: { review: Review; canDelete
         (confirming ? (
           <p className="mt-2 flex flex-wrap items-center gap-3 text-sm">
             <span className="text-ink-muted">Xóa đánh giá này?</span>
-            <button type="button" onClick={onDelete} className="min-h-11 font-semibold text-sale">
+            <button type="button" onClick={remove} className="min-h-11 font-semibold text-sale">
               Xóa
             </button>
             <button type="button" onClick={() => setConfirming(false)} className="min-h-11 font-medium text-ink-muted">
@@ -136,6 +142,11 @@ function ReviewItem({ review, canDelete, onDelete }: { review: Review; canDelete
             Xóa đánh giá
           </button>
         ))}
+      {error && (
+        <p role="alert" className="mt-1 text-sm text-sale">
+          {error}
+        </p>
+      )}
     </li>
   );
 }

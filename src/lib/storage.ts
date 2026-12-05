@@ -56,6 +56,19 @@ export function writeJSON(key: string, value: unknown, area: StorageArea = "loca
   }
 }
 
+// Một bước của thao tác nhiều bước: save trả về false nếu không lưu được; undo đặt lại giá trị cũ
+export type SaveStep = [save: () => boolean, undo: () => void];
+
+// Chạy các bước theo thứ tự. Một bước thất bại thì đặt lại các bước đã lưu (theo thứ tự ngược). true = đã lưu hết.
+export function saveAll(steps: SaveStep[]) {
+  for (const [index, [save]] of steps.entries()) {
+    if (save()) continue;
+    for (const [, undo] of steps.slice(0, index).reverse()) undo();
+    return false;
+  }
+  return true;
+}
+
 // Trình duyệt có cho lưu dữ liệu lúc này không (false: bị chặn, hoặc bộ nhớ đã đầy). Thử ghi một khóa tạm rồi xóa ngay.
 export function canSaveData() {
   const probe = "tuantustore-storage-check";

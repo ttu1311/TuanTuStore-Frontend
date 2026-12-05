@@ -7,6 +7,7 @@ import TurnstileWidget, { type TurnstileHandle } from "@/components/auth/Turnsti
 import { btnBase, btnPrimary } from "@/components/ui/buttons";
 import LoadingState from "@/components/ui/LoadingState";
 import { useStore } from "@/context/StoreContext";
+import { loginUrl } from "@/lib/redirect";
 import { validateRegister, type RegisterErrors, type RegisterValues } from "@/lib/validation";
 
 const emptyForm: RegisterValues = { fullName: "", email: "", phone: "", password: "", confirmPassword: "" };
@@ -148,7 +149,7 @@ export default function RegisterForm({ next }: { next?: string }) {
 
       <p className="text-center text-ink-muted">
         Đã có tài khoản?{" "}
-        <Link href="/dang-nhap" className="font-medium text-primary underline underline-offset-4">
+        <Link href={next ? loginUrl(next) : "/dang-nhap"} className="font-medium text-primary underline underline-offset-4">
           Đăng nhập
         </Link>
       </p>

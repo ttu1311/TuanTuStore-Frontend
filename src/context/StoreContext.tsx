@@ -28,8 +28,10 @@ import {
   initializeStorage,
   loadStoredData,
   readJSON,
+  saveAll,
   saveCurrentUserId,
   writeJSON,
+  type SaveStep,
 } from "@/lib/storage";
 import { normalizeEmail, normalizePhone, type RegisterValues } from "@/lib/validation";
 import { MAX_COMMENT_LENGTH, reviewEligibility } from "@/lib/reviews";
@@ -44,6 +46,7 @@ export type PlaceOrderOptions = { gift?: { message: string }; forOther?: boolean
 export type PlaceOrderResult = { ok: true; order: Order } | { ok: false; message: string };
 
 const OK: ActionResult = { ok: true };
+const CART_LINK = { href: "/gio-hang", label: "Xem giỏ" };
 
 function fail(message: string, field?: string): ActionResult {
   return { ok: false, message, field };
@@ -91,16 +94,17 @@ type StoreValue = {
   // true = giỏ có thêm hàng (false: hết hàng, giỏ đã có đủ số còn lại, hoặc trình duyệt từ chối lưu)
   addToCart: (productId: string, quantity: number) => boolean;
   // Thêm nhiều sản phẩm (mỗi món 1) một lần, với MỘT thông báo (dùng cho "Hộp quà Ba Miền")
-  // true = đã lưu vào giỏ (false: trình duyệt từ chối lưu)
+  // true = đã thêm ít nhất một món (false: không món nào còn đủ hàng, hoặc trình duyệt từ chối lưu)
   addManyToCart: (productIds: string[], message: string) => boolean;
-  setCartQuantity: (productId: string, quantity: number) => void;
-  removeFromCart: (productId: string) => void;
+  // Các thao tác ở trang giỏ hàng: false = không lưu được (đã báo ở góc màn hình)
+  setCartQuantity: (productId: string, quantity: number) => boolean;
+  removeFromCart: (productId: string) => boolean;
   // Ô tick ở giỏ hàng: chỉ món đã chọn mới được thanh toán
-  setCartSelected: (productId: string, selected: boolean) => void;
-  setAllCartSelected: (selected: boolean) => void;
+  setCartSelected: (productId: string, selected: boolean) => boolean;
+  setAllCartSelected: (selected: boolean) => boolean;
   // "Mua ngay": đưa món vào giỏ rồi CHỈ chọn món này để thanh toán. false = không mua được (hết hàng, lỗi lưu)
   buyNow: (productId: string, quantity: number) => boolean;
-  clearCart: () => void; // làm trống cả giỏ hàng
+  clearCart: () => boolean; // làm trống cả giỏ hàng
 
   // Tài khoản
   register: (values: RegisterValues) => ActionResult;
@@ -247,12 +251,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const saveWishlists = (next: Record<string, string[]>) => persist(STORAGE_KEYS.wishlists, next, setWishlists);
   const saveCoupons = (next: Coupon[]) => persist(STORAGE_KEYS.coupons, next, setCoupons);
 
-  // Mọi thao tác đơn hàng có đổi kho đi qua đây: lưu kho trước, rồi lưu đơn; lưu đơn thất bại thì đặt lại kho như cũ.
-  function saveStockAndOrders(nextProducts: Product[], nextOrders: Order[]) {
-    const previousProducts = products;
-    if (!saveProducts(nextProducts)) return false;
-    if (saveOrders(nextOrders)) return true;
-    saveProducts(previousProducts);
+  // Mọi thao tác đơn hàng có đổi kho đi qua đây: lưu kho, rồi lưu đơn, rồi các bước thêm (nếu có).
+  // Bước nào thất bại thì các bước trước được đặt lại như cũ.
+  function saveStockAndOrders(nextProducts: Product[], nextOrders: Order[], ...more: SaveStep[]) {
+    return saveAll([
+      [() => saveProducts(nextProducts), () => saveProducts(products)],
+      [() => saveOrders(nextOrders), () => saveOrders(orders)],
+      ...more,
+    ]);
+  }
+
+  // Thông báo lỗi ở góc màn hình. link: liên kết kèm theo (mặc định không có)
+  function showError(message: string, link?: Toast["link"]) {
+    setToast({ id: Date.now(), message, error: true, link });
+  }
+
+  // Lưu giỏ cho các thao tác không có thông báo riêng: không lưu được thì báo ở góc màn hình
+  function saveCartOrWarn(next: CartItem[]) {
+    if (saveCart(next)) return true;
+    showError(SAVE_ERROR);
     return false;
   }
 
@@ -279,10 +296,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   function deleteProduct(id: string): ActionResult {
     if (!isAdmin) return fail(NO_PERMISSION);
-    if (!saveProducts(products.filter((p) => p.id !== id))) return fail(SAVE_ERROR);
+    const steps: SaveStep[] = [[() => saveProducts(products.filter((p) => p.id !== id)), () => saveProducts(products)]];
     // Đơn hàng cũ giữ bản sao tên và giá của riêng chúng, nên chỉ giỏ hàng cần dọn
-    saveCart(cart.filter((item) => item.productId !== id));
-    return OK;
+    if (cart.some((item) => item.productId === id)) {
+      steps.push([() => saveCart(cart.filter((item) => item.productId !== id)), () => saveCart(cart)]);
+    }
+    return saveAll(steps) ? OK : fail(SAVE_ERROR);
   }
 
   // ---------- Giỏ hàng ----------
@@ -294,11 +313,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const limit = product ? maxOrderable(product) : 0;
     const inCart = cart.find((item) => item.productId === productId)?.quantity ?? 0;
     if (limit === 0) {
-      setToast({ id: Date.now(), message: `${name} đã hết hàng` });
+      showError(`${name} đã hết hàng`);
       return false;
     }
     if (inCart >= limit) {
-      setToast({ id: Date.now(), message: `Chỉ còn ${limit} ${name}: giỏ hàng của bạn đã có đủ số này` });
+      showError(`Chỉ còn ${limit} ${name}: giỏ hàng của bạn đã có đủ số này`, CART_LINK);
       return false;
     }
     const nextQuantity = Math.min(limit, cleanQuantity(inCart + cleanQuantity(quantity)));
@@ -308,16 +327,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ? cart.map((item) => (item.productId === productId ? { ...item, quantity: nextQuantity, selected: true } : item))
         : [...cart, { productId, quantity: nextQuantity, selected: true }]
     );
+    if (!saved) {
+      showError(SAVE_ERROR);
+      return false;
+    }
     const capped = nextQuantity < inCart + cleanQuantity(quantity);
     setToast({
       id: Date.now(),
-      message: !saved
-        ? SAVE_ERROR
-        : capped
-          ? `Chỉ còn ${limit} ${name}: giỏ hàng đã có ${nextQuantity}`
-          : `Đã thêm ${name} vào giỏ hàng`,
+      message: capped ? `Chỉ còn ${limit} ${name}: giỏ hàng đã có ${nextQuantity}` : `Đã thêm ${name} vào giỏ hàng`,
     });
-    return saved;
+    return true;
   }
 
   function addManyToCart(productIds: string[], message: string): boolean {
@@ -335,35 +354,43 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         : [...next, { productId, quantity: 1, selected: true }];
     }
     const note = skipped.length > 0 ? ` (không đủ hàng: ${skipped.join(", ")})` : "";
-    const saved = saveCart(next);
-    setToast({ id: Date.now(), message: saved ? message + note : SAVE_ERROR });
-    return saved;
+    // Không món nào vào thêm được giỏ: không báo thành công
+    if (next === cart) {
+      showError(`Chưa thêm được món nào vào giỏ${note}`, CART_LINK);
+      return false;
+    }
+    if (!saveCart(next)) {
+      showError(SAVE_ERROR);
+      return false;
+    }
+    setToast({ id: Date.now(), message: message + note });
+    return true;
   }
 
   function setCartQuantity(productId: string, quantity: number) {
     const product = products.find((p) => p.id === productId);
     // Không vượt tồn kho (nhưng ít nhất 1: muốn bỏ hẳn thì dùng nút "Xóa")
     const amount = Math.max(1, Math.min(cleanQuantity(quantity), product ? maxOrderable(product) : MAX_QUANTITY));
-    saveCart(cart.map((item) => (item.productId === productId ? { ...item, quantity: amount } : item)));
+    return saveCartOrWarn(cart.map((item) => (item.productId === productId ? { ...item, quantity: amount } : item)));
   }
 
   function clearCart() {
-    saveCart([]);
+    return saveCartOrWarn([]);
   }
 
   function setCartSelected(productId: string, selected: boolean) {
-    saveCart(cart.map((item) => (item.productId === productId ? { ...item, selected } : item)));
+    return saveCartOrWarn(cart.map((item) => (item.productId === productId ? { ...item, selected } : item)));
   }
 
   function setAllCartSelected(selected: boolean) {
-    saveCart(cart.map((item) => ({ ...item, selected })));
+    return saveCartOrWarn(cart.map((item) => ({ ...item, selected })));
   }
 
   function buyNow(productId: string, quantity: number): boolean {
     const product = products.find((p) => p.id === productId);
     const limit = product ? maxOrderable(product) : 0;
     if (!product || limit === 0) {
-      setToast({ id: Date.now(), message: `${product?.name ?? "Sản phẩm"} đã hết hàng` });
+      showError(`${product?.name ?? "Sản phẩm"} đã hết hàng`);
       return false;
     }
     const inCart = cart.find((item) => item.productId === productId)?.quantity ?? 0;
@@ -373,15 +400,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ? cart.map((item) => (item.productId === productId ? { ...item, quantity: nextQuantity } : item))
         : [...cart, { productId, quantity: nextQuantity }];
     // Chỉ món này được chọn; các món khác vẫn ở trong giỏ, chưa tick
-    if (!saveCart(withItem.map((item) => ({ ...item, selected: item.productId === productId })))) {
-      setToast({ id: Date.now(), message: SAVE_ERROR });
-      return false;
-    }
-    return true;
+    return saveCartOrWarn(withItem.map((item) => ({ ...item, selected: item.productId === productId })));
   }
 
   function removeFromCart(productId: string) {
-    saveCart(cart.filter((item) => item.productId !== productId));
+    return saveCartOrWarn(cart.filter((item) => item.productId !== productId));
   }
 
   // ---------- Tài khoản ----------
@@ -399,9 +422,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       password: values.password, // chữ thường: chỉ dành cho demo front-end (xem src/lib/password.ts)
       createdAt: new Date().toISOString(),
     };
-    if (!saveUsers([...users, user])) return fail(SAVE_ERROR);
-
-    saveCurrentUserId(user.id, false);
+    // Không lưu được đăng nhập thì bỏ luôn tài khoản vừa tạo, để khách đăng ký lại được bằng email đó
+    const saved = saveAll([
+      [() => saveUsers([...users, user]), () => saveUsers(users)],
+      [() => saveCurrentUserId(user.id, false), () => {}],
+    ]);
+    if (!saved) return fail(SAVE_ERROR);
     setCurrentUserId(user.id);
     return OK;
   }
@@ -522,16 +548,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       createdAt: new Date().toISOString(),
     };
 
-    // Trừ kho trước; nếu không lưu được đơn thì trả lại kho như cũ.
+    // Trừ kho, lưu đơn, rồi bỏ các món ĐÃ MUA khỏi giỏ (món chưa tick vẫn còn). Bước nào lỗi thì đặt lại các bước trước.
     // TẠM THỜI (chưa có backend): kho chỉ đúng trên trình duyệt này. Kho thật cần server trừ kho trong một giao dịch.
-    if (!saveStockAndOrders(changeStock(products, items, -1), [...orders, order])) {
+    const bought = new Set(lines.map((line) => line.product.id));
+    const saved = saveStockAndOrders(changeStock(products, items, -1), [...orders, order], [
+      () => saveCart(cart.filter((item) => !bought.has(item.productId))),
+      () => saveCart(cart),
+    ]);
+    if (!saved) {
       return { ok: false, message: "Không thể lưu đơn hàng. Giỏ hàng của bạn vẫn được giữ nguyên, vui lòng thử lại." };
     }
-    writeJSON(STORAGE_KEYS.orderSeq, lastNumber + 1);
-
-    // Đơn đã được lưu: chỉ đến lúc này mới an toàn để bỏ các món ĐÃ MUA khỏi giỏ (món chưa tick vẫn còn)
-    const bought = new Set(lines.map((line) => line.product.id));
-    saveCart(cart.filter((item) => !bought.has(item.productId)));
+    writeJSON(STORAGE_KEYS.orderSeq, lastNumber + 1); // lưu lỗi cũng không sao: số kế tiếp còn tính từ các đơn đã có
     return { ok: true, order };
   }
 
@@ -600,7 +627,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const isSaved = wishlist.includes(productId);
     // Món mới thích đứng đầu danh sách
     const nextList = isSaved ? wishlist.filter((id) => id !== productId) : [productId, ...wishlist];
-    if (!saveWishlists({ ...wishlists, [currentUser.id]: nextList })) return fail(SAVE_ERROR);
+    if (!saveWishlists({ ...wishlists, [currentUser.id]: nextList })) {
+      showError(SAVE_ERROR);
+      return fail(SAVE_ERROR);
+    }
     const name = products.find((p) => p.id === productId)?.name ?? "Sản phẩm";
     setToast({
       id: Date.now(),
@@ -614,9 +644,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   function recordView(productId: string) {
     const next = { ...productViews, [productId]: (productViews[productId] ?? 0) + 1 };
-    // Lượt xem chỉ để xếp hạng "Sản phẩm bán chạy": lưu không được cũng không sao
-    writeJSON(STORAGE_KEYS.productViews, next);
-    setProductViews(next);
+    // Lượt xem chỉ để xếp hạng "Sản phẩm bán chạy": không lưu được thì bỏ qua lượt này, không cần báo
+    persist(STORAGE_KEYS.productViews, next, setProductViews);
   }
 
   // ---------- Đánh giá ----------
@@ -680,18 +709,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (!isAdmin) return fail(NO_PERMISSION);
     if (!users.some((user) => user.id === userId)) return fail("Người dùng này không còn tồn tại.");
 
-    if (!saveUsers(users.filter((user) => user.id !== userId))) return fail(SAVE_ERROR);
+    const steps: SaveStep[] = [[() => saveUsers(users.filter((user) => user.id !== userId)), () => saveUsers(users)]];
     // Danh sách yêu thích thuộc về tài khoản: xóa tài khoản thì xóa luôn
     if (wishlists[userId]) {
       const rest = { ...wishlists };
       delete rest[userId];
-      saveWishlists(rest);
+      steps.push([() => saveWishlists(rest), () => saveWishlists(wishlists)]);
     }
-
     // Đơn hàng của người dùng này được giữ lại, như đơn của khách chưa đăng nhập, để không mất lịch sử đặt hàng
     if (orders.some((order) => order.userId === userId)) {
-      saveOrders(orders.map((order) => (order.userId === userId ? { ...order, userId: null } : order)));
+      const detached = orders.map((order) => (order.userId === userId ? { ...order, userId: null } : order));
+      steps.push([() => saveOrders(detached), () => saveOrders(orders)]);
     }
+    if (!saveAll(steps)) return fail(SAVE_ERROR);
     // Trình duyệt này đang đăng nhập đúng tài khoản khách vừa bị xóa: đăng xuất tài khoản khách đó
     if (userId === currentUserId) logout();
     return OK;
