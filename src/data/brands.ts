@@ -186,7 +186,7 @@ export const brands: Brand[] = [
     name: "Thảo quả Lai Châu",
     kind: "Đặc sản địa phương",
     place: "Mường Tè, Tam Đường, Tân Uyên (Lai Châu)",
-    about: "Thảo quả được trồng dưới tán rừng ở vùng núi cao Lai Châu; người dân gọi là \"vàng đỏ\" vì giúp nhiều hộ thoát nghèo.",
+    about: "Thảo quả được trồng dưới tán rừng ở vùng núi cao Lai Châu; người dân gọi là “vàng đỏ” vì giúp nhiều hộ thoát nghèo.",
   },
   {
     name: "Vải thiều Lục Ngạn",

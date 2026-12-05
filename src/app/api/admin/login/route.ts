@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     return reply(503, {
       ok: false,
       missing: config.missing,
-      message: `Chưa cấu hình đăng nhập quản trị. Cần đặt biến môi trường: ${config.missing.join(", ")} (xem README, mục "Admin login").`,
+      message: `Chưa cấu hình đăng nhập quản trị. Cần đặt biến môi trường: ${config.missing.join(", ")} (xem README, mục “Admin login”).`,
     });
   }
   if (!turnstileSecretKey()) {

@@ -127,7 +127,7 @@ export const infoPages: InfoPage[] = [
       },
       {
         question: "Làm sao biết đơn hàng của tôi đang ở đâu?",
-        answer: `Vào trang Tra cứu đơn hàng (liên kết “Theo dõi đơn hàng” ở cuối trang), nhập mã đơn và số điện thoại đã dùng khi đặt. Trạng thái đi theo thứ tự: ${statusFlow}.`,
+        answer: `Vào trang Tra cứu đơn hàng (liên kết ở cuối trang), nhập mã đơn và số điện thoại đã dùng khi đặt. Trạng thái đi theo thứ tự: ${statusFlow}.`,
       },
       {
         question: "Sản phẩm có rõ nguồn gốc không?",

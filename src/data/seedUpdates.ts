@@ -55,6 +55,13 @@ export const seedUpdates: SeedUpdate[] = [
 
   // Thương hiệu của long nhãn đổi theo đúng tên nhãn hiệu chứng nhận "Long nhãn Hưng Yên"
   { id: "long-nhan-hung-yen", field: "brand", from: "Nhãn lồng Hưng Yên" },
+
+  // Mô tả thảo quả: ngoặc kép thẳng quanh "vàng đỏ" đổi thành ngoặc cong. So đúng nguyên văn cũ, nên bản Admin đã sửa được giữ nguyên.
+  {
+    id: "thao-qua-lai-chau",
+    field: "description",
+    from: "Thảo quả được trồng dưới tán rừng ở các vùng núi cao Lai Châu như Mường Tè, Tam Đường, Tân Uyên. Người dân gọi thảo quả là \"vàng đỏ\" vì đây là cây giúp nhiều hộ thoát nghèo. Quả chín được hái rồi sấy khô.\n\nThảo quả khô có vỏ nâu, nhiều rãnh dọc, hạt bên trong thơm nồng và hơi cay. Đây là gia vị quen thuộc của nước dùng phở, bò kho, thắng cố và các món hầm.",
+  },
 ];
 
 // Ảnh đã đổi tên hoặc đã xóa khỏi public/images -> ảnh thay thế.

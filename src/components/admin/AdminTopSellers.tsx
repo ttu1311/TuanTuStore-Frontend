@@ -28,7 +28,7 @@ export default function AdminTopSellers({
   title?: string;
   description?: ReactNode;
   empty?: string;
-  footer?: ReactNode; // liên kết ở chân khung (mặc định: "Xem thống kê theo sản phẩm →")
+  footer?: ReactNode; // liên kết ở chân khung (mặc định: "Xem trang Thống kê →")
 }) {
   const best = sellers[0]?.sold ?? 1;
 
@@ -82,7 +82,7 @@ export default function AdminTopSellers({
       ) : (
         <p className="mt-auto pt-4">
           <Link href="/admin/thong-ke" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
-            Xem thống kê theo sản phẩm →
+            Xem trang Thống kê →
           </Link>
         </p>
       )}

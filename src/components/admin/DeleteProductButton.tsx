@@ -10,7 +10,7 @@ export default function DeleteProductButton({ id, name }: { id: string; name: st
   const [error, setError] = useState("");
 
   function handleClick() {
-    if (!window.confirm(`Xóa sản phẩm "${name}"? Thao tác này không thể hoàn tác.`)) return;
+    if (!window.confirm(`Xóa sản phẩm “${name}”? Thao tác này không thể hoàn tác.`)) return;
     const result = deleteProduct(id);
     setError(result.ok ? "" : result.message);
   }

@@ -971,7 +971,7 @@ export const fullProvinceProducts: Product[] = [
     name: "Thảo quả Lai Châu",
     shortDescription: "Quả thảo quả sấy khô từ rừng Lai Châu, mùi thơm nồng, là gia vị không thể thiếu của phở và các món hầm.",
     description:
-      "Thảo quả được trồng dưới tán rừng ở các vùng núi cao Lai Châu như Mường Tè, Tam Đường, Tân Uyên. Người dân gọi thảo quả là \"vàng đỏ\" vì đây là cây giúp nhiều hộ thoát nghèo. Quả chín được hái rồi sấy khô.\n\n" +
+      "Thảo quả được trồng dưới tán rừng ở các vùng núi cao Lai Châu như Mường Tè, Tam Đường, Tân Uyên. Người dân gọi thảo quả là “vàng đỏ” vì đây là cây giúp nhiều hộ thoát nghèo. Quả chín được hái rồi sấy khô.\n\n" +
       "Thảo quả khô có vỏ nâu, nhiều rãnh dọc, hạt bên trong thơm nồng và hơi cay. Đây là gia vị quen thuộc của nước dùng phở, bò kho, thắng cố và các món hầm.",
     price: 70000,
     image: "/images/p-thao-qua-lai-chau.jpg",

@@ -35,7 +35,7 @@ const cellClass = "flex w-[66%] shrink-0 snap-start flex-col sm:w-[44%] md:w-aut
 
 // "Hành trình ba miền": bản đồ Việt Nam và vài món tiêu biểu (còn hàng, bán chạy trước: getBestSellers) của miền đang chọn,
 // cùng nút sang trang Sản phẩm đã lọc theo miền. Luôn có đúng một miền được chọn (mặc định Miền Bắc).
-// Dưới lg: ba tab, bản đồ nằm dưới tab. id="san-pham": liên kết "Sản phẩm theo miền" ở Footer.
+// Dưới lg: ba tab, bản đồ nằm dưới tab. id="san-pham": liên kết "Hành trình ba miền" ở Footer.
 export default function RegionJourney() {
   const { isReady, products, productViews, sold, cardProps } = useCardStats();
   const [active, setActive] = useState<Region>("bac");

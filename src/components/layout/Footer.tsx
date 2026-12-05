@@ -14,7 +14,7 @@ const linkColumns: { title: string; links: FooterItem[] }[] = [
     links: [
       { label: "Trang chủ", href: "/" },
       { label: "Sản phẩm", href: "/san-pham" },
-      { label: "Sản phẩm theo miền", href: "/#san-pham" },
+      { label: "Hành trình ba miền", href: "/#san-pham" },
       { label: "Hộp quà Ba Miền", href: "/hop-qua" },
     ],
   },
@@ -23,7 +23,7 @@ const linkColumns: { title: string; links: FooterItem[] }[] = [
     links: [
       { label: "Hướng dẫn mua hàng", href: "/thong-tin/huong-dan-mua-hang" },
       { label: "Phương thức thanh toán", href: "/thong-tin/phuong-thuc-thanh-toan" },
-      { label: "Theo dõi đơn hàng", href: "/tra-cuu-don-hang" }, // tra cứu bằng mã đơn + số điện thoại, không cần đăng nhập
+      { label: "Tra cứu đơn hàng", href: "/tra-cuu-don-hang" }, // tra cứu bằng mã đơn + số điện thoại, không cần đăng nhập
       { label: "Câu hỏi thường gặp", href: "/thong-tin/cau-hoi-thuong-gap" },
     ],
   },

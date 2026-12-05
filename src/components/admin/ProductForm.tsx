@@ -210,7 +210,7 @@ export default function ProductForm({ initialValues = emptyProductForm, submitLa
             Tồn kho
           </label>
           <input type="number" min={0} step={1} {...field("stock")} className={inputClass("stock")} />
-          <p className={hintStyle}>Số lượng còn trong kho. Đặt hàng thì tự giảm; 0 = &quot;Hết hàng&quot;.</p>
+          <p className={hintStyle}>Số lượng còn trong kho. Đặt hàng thì tự giảm; 0 = “Hết hàng”.</p>
           {stockChangedElsewhere && (
             <p role="status" className="mt-1 text-xs font-medium text-gold-ink">
               Kho hiện còn {currentStock} (đã đổi từ lúc mở form). Không sửa ô này thì số đó được giữ.
