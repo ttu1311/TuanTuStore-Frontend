@@ -31,6 +31,7 @@ import {
   type CheckoutFields,
   paymentStatusOf,
 } from "@/lib/orders";
+import { keepLastWords } from "@/lib/text";
 import { isValidPhone } from "@/lib/validation";
 import type { Order, PaymentMethod, SavedAddress, User } from "@/types";
 
@@ -428,9 +429,9 @@ function CheckoutForm({ lines, leftInCart, user, onPlaced }: CheckoutFormProps) 
               // Mua cho bản thân: dùng địa chỉ mặc định trong tài khoản, không bắt nhập lại
               <div className="mt-5 rounded-lg bg-surface p-4">
                 <p className="text-sm font-medium text-ink-muted">Giao tới địa chỉ mặc định</p>
-                <p className="mt-1 font-semibold text-ink">
-                  {user.name} · {user.phone}
-                </p>
+                {/* Tên và số điện thoại mỗi thứ một dòng, để màn hẹp không còn dấu ngăn treo cuối dòng */}
+                <p className="mt-1 font-semibold text-ink">{keepLastWords(user.name)}</p>
+                <p className="font-semibold text-ink">{user.phone}</p>
                 <p className="mt-1 text-ink">{formatAddress(user.address)}</p>
                 <Link href="/tai-khoan" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4">
                   Đổi địa chỉ mặc định

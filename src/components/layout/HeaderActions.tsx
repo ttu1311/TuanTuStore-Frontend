@@ -30,7 +30,7 @@ export default function HeaderActions() {
   const showBadge = isReady && cartCount > 0;
 
   return (
-    <div className="ml-auto flex items-center gap-2 lg:ml-0">
+    <div className="ml-auto flex items-center gap-2 max-[359px]:gap-0.5 lg:ml-0">
       {/* Đã đăng nhập: biểu tượng tài khoản kèm TÊN, để khách và Admin biết mình đang đăng nhập; bấm vào xổ xuống menu tài khoản
           (AccountMenu). Chưa đăng nhập: chỉ có biểu tượng, bấm vào mở trang đăng nhập. */}
       {isReady && currentUser ? (

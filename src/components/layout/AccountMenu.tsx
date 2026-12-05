@@ -57,11 +57,12 @@ export default function AccountMenu({ name }: { name: string }) {
         aria-label={`Tài khoản của tôi, đang đăng nhập: ${name}`}
         title={name}
         onClick={() => setOpen(!open)}
-        className="inline-flex h-11 items-center gap-1.5 rounded-full px-2 text-ink transition-colors duration-200 hover:bg-surface sm:gap-2 sm:px-3"
+        className="inline-flex h-11 items-center gap-1.5 rounded-full px-2 text-ink transition-colors duration-200 hover:bg-surface max-[359px]:gap-1 max-[359px]:px-1 sm:gap-2 sm:px-3"
       >
         <Icon name="user" size={24} />
-        {/* Tên dài thì cắt bớt bằng "…" (tên đầy đủ hiện khi rê chuột). Dưới 390px cắt ngắn hơn, để header không thêm một hàng */}
-        <span aria-hidden="true" className="max-w-[4rem] truncate text-sm font-semibold min-[390px]:max-w-[6rem] sm:max-w-[9rem] lg:max-w-[11rem]">
+        {/* Tên dài thì cắt bớt bằng "…" (tên đầy đủ hiện khi rê chuột). Màn càng hẹp cắt càng ngắn, để header không thêm một hàng
+            (dưới 360px còn thu cả khoảng cách quanh nút này, vừa tới màn 320px) */}
+        <span aria-hidden="true" className="max-w-[4rem] truncate text-sm font-semibold max-[359px]:max-w-[3rem] min-[390px]:max-w-[6rem] sm:max-w-[9rem] lg:max-w-[11rem]">
           {name}
         </span>
         <Icon name="chevron-down" size={16} className={`shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />

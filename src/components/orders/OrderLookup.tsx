@@ -246,7 +246,8 @@ function OrderDetails({ order, phone }: { order: Order; phone: string }) {
         <div>
           <dt className="text-ink-muted">Người nhận</dt>
           <dd className="mt-0.5 font-medium text-ink">
-            {order.customerName} · {order.phone}
+            <span className="block">{keepLastWords(order.customerName)}</span>
+            <span className="block">{order.phone}</span>
           </dd>
         </div>
         <div>

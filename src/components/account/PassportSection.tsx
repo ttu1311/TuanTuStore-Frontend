@@ -6,6 +6,7 @@ import Icon from "@/components/ui/Icon";
 import { btnBase, btnPrimary } from "@/components/ui/buttons";
 import { useStore } from "@/context/StoreContext";
 import { formatDate } from "@/lib/format";
+import { shortProvinceName } from "@/data/provinces";
 import { PASSPORT_COUPON, orderUsingCodeBy } from "@/lib/coupons";
 import { formatVND } from "@/lib/format";
 import { buildPassport, type ProvinceStamp } from "@/lib/passport";
@@ -133,7 +134,7 @@ function StampCard({ stamp, tilt }: { stamp: ProvinceStamp; tilt: string }) {
         <div
           className={`flex h-20 w-20 flex-col items-center justify-center rounded-full border-[3px] border-double ${borderClass[stamp.region]} ${tilt}`}
         >
-          <span className="px-1 font-display text-[0.8rem] font-bold uppercase leading-tight">{stamp.province}</span>
+          <span className="px-1 font-display text-[0.8rem] font-bold uppercase leading-tight">{shortProvinceName(stamp.province)}</span>
           <span className="mt-0.5 text-[0.6rem] font-semibold uppercase tracking-wider">Đã nếm</span>
         </div>
         <p className="mt-2 text-xs text-ink-muted">{stamp.stampedAt && formatDate(stamp.stampedAt)}</p>
@@ -145,7 +146,7 @@ function StampCard({ stamp, tilt }: { stamp: ProvinceStamp; tilt: string }) {
   return (
     <li className="flex flex-col items-center rounded-xl border border-dashed border-line p-3 text-center">
       <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-dashed border-line px-1">
-        <span className="font-display text-[0.8rem] font-bold uppercase leading-tight text-ink-muted">{stamp.province}</span>
+        <span className="font-display text-[0.8rem] font-bold uppercase leading-tight text-ink-muted">{shortProvinceName(stamp.province)}</span>
       </div>
       {stamp.state === "on-the-way" ? (
         <p className="mt-2 text-sm font-medium text-gold-ink">Đang trên đường tới bạn</p>
