@@ -56,7 +56,7 @@ type CheckoutFormProps = {
   lines: CartLine[]; // chỉ các món khách đã tick ở giỏ hàng
   leftInCart: number; // số món chưa tick, vẫn ở lại trong giỏ sau khi đặt hàng
   user: User; // người đang đăng nhập (trang thanh toán bắt buộc đăng nhập)
-  onPlaced: (order: Order) => void;
+  onPlaced: (order: Order, addressNotSaved: boolean) => void;
 };
 
 // Hồ sơ đã đủ để giao hàng cho chính khách: có số điện thoại và địa chỉ mặc định hợp lệ
@@ -201,11 +201,10 @@ function CheckoutForm({ lines, leftInCart, user, onPlaced }: CheckoutFormProps) 
       setSaveError(result.message);
       return;
     }
-    // Lần đầu mua cho bản thân: lưu họ tên, số điện thoại và địa chỉ vào hồ sơ cho những lần sau
-    if (recipient === "self" && !useSavedAddress && saveAsDefault) {
-      updateProfile(customer.fullName, customer.phone, customer.address);
-    }
-    onPlaced(result.order);
+    // Lần đầu mua cho bản thân: lưu họ tên, số điện thoại và địa chỉ vào hồ sơ cho những lần sau.
+    // Lưu hồ sơ thất bại không làm hỏng đơn đã đặt, nhưng phải nói cho khách biết.
+    const keepAddress = recipient === "self" && !useSavedAddress && saveAsDefault;
+    onPlaced(result.order, keepAddress && !updateProfile(customer.fullName, customer.phone, customer.address).ok);
   }
 
   // Một ô nhập chữ có nhãn kèm thông báo lỗi
@@ -552,6 +551,7 @@ function CheckoutForm({ lines, leftInCart, user, onPlaced }: CheckoutFormProps) 
 export default function CheckoutView() {
   const { isReady, cart, products, currentUser } = useStore();
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
+  const [addressNotSaved, setAddressNotSaved] = useState(false); // đơn đã đặt nhưng chưa lưu được địa chỉ mặc định
 
   // Chờ localStorage, nếu không thông báo giỏ trống sẽ nháy lên mỗi lần tải trang.
   // Chưa đăng nhập: RequireLogin (ở trang) đang chuyển khách tới /dang-nhap, nên cũng chỉ hiện thông báo chờ.
@@ -569,6 +569,15 @@ export default function CheckoutView() {
         <p className="mt-1 text-ink-muted">
           Tổng cộng: <span className="text-lg font-bold text-primary">{formatVND(placedOrder.total)}</span>
         </p>
+        {addressNotSaved && (
+          <p role="alert" className="mx-auto mt-4 max-w-[34rem] rounded-lg bg-gold-soft px-4 py-3 text-sm font-medium text-gold-ink">
+            Đơn đã đặt xong, nhưng chưa lưu được địa chỉ mặc định. Bạn có thể lưu lại ở{" "}
+            <Link href="/tai-khoan" className="whitespace-nowrap underline underline-offset-4">
+              trang Tài khoản
+            </Link>
+            .
+          </p>
+        )}
         {paymentStatusOf(placedOrder) === "UNPAID" && (
           <div className="mx-auto mt-6 max-w-[40rem]">
             <BankTransferQR orderCode={placedOrder.code} amount={placedOrder.total} />
@@ -614,8 +623,9 @@ export default function CheckoutView() {
   }
 
   // Thông báo thành công thay thế form (dài): cuộn lên để nhìn thấy nó, cả trên điện thoại
-  function handlePlaced(order: Order) {
+  function handlePlaced(order: Order, notSaved: boolean) {
     setPlacedOrder(order);
+    setAddressNotSaved(notSaved);
     window.scrollTo({ top: 0 });
   }
 
