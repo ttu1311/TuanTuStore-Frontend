@@ -126,6 +126,12 @@ How it works:
 3. Copy the **Site Key** to `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and the **Secret Key** to `TURNSTILE_SECRET_KEY` (Vercel:
    Production and Preview; locally: `.env.local`), then redeploy. The site key is public by design; never commit the secret key.
 
+## Security headers
+
+`next.config.ts` sends on every address: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
+`Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY` (no site may put this one in a frame); the
+`X-Powered-By` header is off. The policy has no `script-src` / `img-src` rules, so it does not limit what the pages load.
+
 ## Show the demo on phones (same Wi-Fi)
 
 1. Connect the computer and the phones to the **same Wi-Fi**.

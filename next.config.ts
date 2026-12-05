@@ -11,7 +11,20 @@ const privateNetworkAddresses = [
   "*.local", // tên máy tính dạng my-mac.local
 ];
 
+// Header bảo mật cơ bản cho mọi địa chỉ. CSP ở đây CHỈ có frame-ancestors (ai được nhúng website này vào khung), không giới hạn
+// những gì trang tải về, nên CAPTCHA của Cloudflare, mã QR (SVG vẽ tại chỗ) và ảnh không bị ảnh hưởng.
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" }, // trình duyệt không tự đoán kiểu tệp
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }, // trang ngoài chỉ biết tên miền, không biết đường dẫn
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" }, // không trang nào được nhúng website (chống clickjacking)
+  { key: "X-Frame-Options", value: "DENY" }, // như trên, cho trình duyệt cũ
+];
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false, // không gửi "X-Powered-By: Next.js"
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
   // Đưa <title> của trang vào HTML đầu tiên (thay vì gửi bổ sung sau).
   // Riêng trang sản phẩm tự hiển thị <title> mang tên sản phẩm: xem src/app/(shop)/san-pham/[id]/page.tsx.
   htmlLimitedBots: /.*/,
