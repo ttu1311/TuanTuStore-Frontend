@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 type OrderLookupPageProps = { searchParams: Promise<{ ma?: string | string[] }> };
 
-// /tra-cuu-don-hang?ma=TT-000001: trang "Đặt hàng thành công" mở sẵn mã đơn, khách chỉ cần nhập số điện thoại
+// /tra-cuu-don-hang?ma=TT-000001 (liên kết đã lưu hoặc chia sẻ): điền sẵn mã đơn, khách chỉ cần nhập số điện thoại
 export default async function OrderLookupPage({ searchParams }: OrderLookupPageProps) {
   const { ma } = await searchParams;
   const initialCode = ((Array.isArray(ma) ? ma[0] : ma) ?? "").trim().slice(0, 20);

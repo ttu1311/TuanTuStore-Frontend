@@ -9,9 +9,6 @@ export const btnBase =
 
 export const btnPrimary = "border-transparent bg-primary text-white hover:bg-primary-dark";
 export const btnSecondary = "border-primary bg-transparent text-primary hover:bg-primary-soft";
-export const btnLight = "border-transparent bg-white text-primary hover:bg-primary-soft";
-export const btnGhost =
-  "border-transparent bg-transparent text-primary underline decoration-primary/30 decoration-2 underline-offset-[6px] hover:decoration-primary";
 
 // Chữ nhỏ hơn: thêm sau biến thể
 export const btnSmall = "text-sm";

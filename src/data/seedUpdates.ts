@@ -84,4 +84,8 @@ export const renamedImages: Record<string, string> = {
   "/images/p-banh-pia.jpg": "/images/p-banh-pia-v2.jpg",
   "/images/p-duong-thot-not.jpg": "/images/p-duong-thot-not-v2.jpg",
   "/images/p-nuoc-mam.jpg": "/images/p-nuoc-mam-v2.jpg",
+  // Ba ảnh miền của trang chủ cũ đã xóa (không còn nơi nào dùng); phòng khi Admin từng gán một ảnh này cho sản phẩm
+  "/images/region-bac.jpg": "/images/banner/banner-sang-mien-bac.webp",
+  "/images/region-trung.jpg": "/images/banner/banner-sang-mien-trung.webp",
+  "/images/region-nam.jpg": "/images/banner/banner-sang-mien-nam.webp",
 };

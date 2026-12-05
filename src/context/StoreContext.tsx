@@ -73,7 +73,6 @@ type StoreValue = {
   // isAdmin chỉ để giao diện và các lớp chặn trong file này; quyền vào /admin do src/proxy.ts kiểm tra ở server.
   // Dữ liệu cửa hàng vẫn ở localStorage nên KHÔNG được bảo vệ: các lớp chặn !isAdmin bên dưới chỉ là lớp phụ cho giao diện.
   isAdmin: boolean;
-  adminChecked: boolean; // đã biết chắc có phải admin chưa (false trong lúc đang hỏi server)
   refreshAdminSession: () => Promise<boolean>; // hỏi lại server; trả về true nếu phiên quản trị còn hợp lệ
   // Đăng xuất QUẢN TRỊ: server xóa cookie phiên, rồi tải lại trang đăng nhập quản trị. Không đụng tới tài khoản khách (logout).
   adminLogout: () => Promise<void>;
@@ -129,8 +128,6 @@ type StoreValue = {
   submitReview: (productId: string, rating: number, comment: string) => ActionResult;
   deleteReview: (reviewId: string) => ActionResult; // người viết hoặc ADMIN
 
-  // Yêu cầu liên hệ lại: ai cũng gửi được; chỉ ADMIN đánh dấu và xóa
-
   // Mã giảm giá (Admin). Mã đã kiểm tra bằng validateCouponForm (src/lib/coupons.ts).
   addCoupon: (coupon: Coupon) => ActionResult;
   setCouponActive: (code: string, active: boolean) => ActionResult;
@@ -162,7 +159,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [wishlists, setWishlists] = useState<Record<string, string[]>>({});
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [adminChecked, setAdminChecked] = useState(false);
   const [storageBlocked, setStorageBlocked] = useState(false); // trình duyệt không cho lưu: hiện StorageNotice
   const [toast, setToast] = useState<Toast | null>(null);
   const closeToast = useCallback(() => setToast(null), []);
@@ -177,7 +173,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       admin = false; // mất mạng: coi như không phải admin (không mở thêm quyền gì)
     }
     setIsAdmin(admin);
-    setAdminChecked(true);
     return admin;
   }, []);
 
@@ -213,7 +208,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     // Chỉ hỏi server khi có cờ gợi ý (đặt lúc đăng nhập quản trị), để khách thường không phải gọi API này ở mỗi trang
     function checkAdmin() {
       if (hasAdminHint()) void refreshAdminSession();
-      else setAdminChecked(true);
     }
 
     initializeStorage();
@@ -230,7 +224,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("storage", loadFromStorage);
   }, [refreshAdminSession]);
 
-  // Người đang đăng nhập được tra trong danh sách người dùng, nên tên hoặc vai trò mới có hiệu lực ngay
+  // Người đang đăng nhập được tra trong danh sách người dùng, nên tên mới có hiệu lực ngay
   const currentUser = users.find((user) => user.id === currentUserId) ?? null;
   const wishlist = currentUser ? (wishlists[currentUser.id] ?? []) : [];
 
@@ -448,7 +442,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setCurrentUserId(null);
   }
 
-  // Tên và số điện thoại của người đang đăng nhập. Email và vai trò không đổi được ở đây.
+  // Tên và số điện thoại của người đang đăng nhập. Email không đổi được ở đây.
   function updateProfile(fullName: string, phone: string, address?: SavedAddress): ActionResult {
     if (!currentUser) return fail("Vui lòng đăng nhập lại.");
     if (address && Object.keys(validateAddress(address)).length > 0) return fail("Địa chỉ chưa hợp lệ");
@@ -741,7 +735,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         wishlist,
         currentUser,
         isAdmin,
-        adminChecked,
         refreshAdminSession,
         adminLogout,
         recordView,

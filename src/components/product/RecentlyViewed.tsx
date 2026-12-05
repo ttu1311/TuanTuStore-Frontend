@@ -8,8 +8,8 @@ import type { Product } from "@/types";
 const MAX_SAVED = 8; // số sản phẩm được nhớ
 const MAX_SHOWN = 4; // số sản phẩm hiển thị
 
-// Id các sản phẩm đã xem trước đó, không tính sản phẩm đang mở (nếu có)
-function readPreviousIds(currentId?: string) {
+// Id các sản phẩm đã xem trước đó, không tính sản phẩm đang mở
+function readPreviousIds(currentId: string) {
   const saved = readJSON<unknown>(STORAGE_KEYS.recentlyViewed);
   return Array.isArray(saved)
     ? saved.filter((item): item is string => typeof item === "string" && item !== currentId)
@@ -19,13 +19,12 @@ function readPreviousIds(currentId?: string) {
 // Sidebar trang chi tiết: các sản phẩm vừa xem trước đó (không tính sản phẩm đang mở).
 // Danh sách id nằm trong localStorage của trình duyệt này, mới nhất đứng đầu.
 // Chỉ được dùng sau khi dữ liệu đã sẵn sàng (chỉ chạy ở trình duyệt), và cần `key` là id sản phẩm
-// để mỗi sản phẩm mở ra đọc lại danh sách. Không có `currentId` (trang chủ) thì chỉ hiển thị, không ghi.
-export default function RecentlyViewed({ currentId, products }: { currentId?: string; products: Product[] }) {
+// để mỗi sản phẩm mở ra đọc lại danh sách.
+export default function RecentlyViewed({ currentId, products }: { currentId: string; products: Product[] }) {
   const [ids] = useState(() => readPreviousIds(currentId));
 
   // Ghi nhớ sản phẩm đang xem cho lần sau
   useEffect(() => {
-    if (!currentId) return; // trang chủ: chỉ hiển thị
     writeJSON(STORAGE_KEYS.recentlyViewed, [currentId, ...readPreviousIds(currentId)].slice(0, MAX_SAVED));
   }, [currentId]);
 

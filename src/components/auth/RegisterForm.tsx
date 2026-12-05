@@ -20,7 +20,7 @@ const fieldBad = "border-sale focus:border-sale focus:ring-sale/20";
 // Thứ tự trường = thứ tự kiểm tra, nên lỗi đầu tiên cũng là ô đầu tiên trên trang
 const fieldOrder: (keyof RegisterValues)[] = ["fullName", "email", "phone", "password", "confirmPassword"];
 
-// Tạo tài khoản khách hàng (vai trò USER) trong localStorage, đăng nhập luôn và mở /tai-khoan.
+// Tạo tài khoản khách hàng trong localStorage, đăng nhập luôn và mở /tai-khoan.
 // next: trang khách đang xem trước khi phải đăng nhập (đã kiểm tra bằng safeNextPath); tạo tài khoản xong thì quay lại đó
 export default function RegisterForm({ next }: { next?: string }) {
   const { isReady, currentUser, register } = useStore();

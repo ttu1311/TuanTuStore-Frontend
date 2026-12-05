@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
   // Riêng trang sản phẩm tự hiển thị <title> mang tên sản phẩm: xem src/app/(shop)/san-pham/[id]/page.tsx.
   htmlLimitedBots: /.*/,
   allowedDevOrigins: privateNetworkAddresses,
-  // Ẩn nút tròn "N" (công cụ dev của Next.js) ở góc dưới bên trái khi chạy `npm run dev`: chỗ đó là nút nhạc nền.
+  // Ẩn nút tròn "N" (công cụ dev của Next.js) ở góc dưới bên trái khi chạy `npm run dev`, để nó không che giao diện.
   // Bảng báo lỗi của Next.js vẫn hiện khi có lỗi. Bản build / Vercel không có nút này.
   devIndicators: false,
   // Trang /lien-he (form "Yêu cầu gọi lại") đã bỏ: link cũ và bookmark đi tới phần liên hệ ở footer (id="lien-he"), không ra 404.

@@ -1,7 +1,4 @@
 // Màu và định dạng dùng chung cho các biểu đồ ở trang Admin.
-// Màu dữ liệu là xanh #2a78d6 (đã kiểm tra: đủ sáng, đủ đậm màu, tương phản ≥ 3:1 trên nền trắng).
-// Màu dữ liệu tách riêng khỏi màu đỏ gạch của thương hiệu, để biểu đồ không lẫn với nút bấm và nhãn giảm giá.
-export const CHART_BLUE = "#2a78d6";
 export const GRID = "#E3E1DB"; // đường lưới: mảnh, nhạt
 export const BASELINE = "#c3c2b7"; // trục gốc
 
