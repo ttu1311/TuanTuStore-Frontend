@@ -13,6 +13,7 @@
 // Đây là mô phỏng front-end: không có server, và các kiểm tra "bảo mật" chỉ dành cho bản demo.
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import CartToast, { type Toast } from "@/components/ui/CartToast";
+import StorageNotice from "@/components/ui/StorageNotice";
 import { ADMIN_LOGIN_PATH, hasAdminHint } from "@/lib/adminConstants";
 import { MAX_QUANTITY, cleanQuantity, getCartLines, maxOrderable, selectedLines } from "@/lib/cart";
 import { applyCodes, isSystemCode, type AppliedCodes } from "@/lib/coupons";
@@ -21,6 +22,7 @@ import { isSamePassword } from "@/lib/password";
 import { createProductId, editedProduct, type ProductInput } from "@/lib/products";
 import {
   STORAGE_KEYS,
+  canSaveData,
   clearCurrentUserId,
   createId,
   initializeStorage,
@@ -157,6 +159,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminChecked, setAdminChecked] = useState(false);
+  const [storageBlocked, setStorageBlocked] = useState(false); // trình duyệt không cho lưu: hiện StorageNotice
   const [toast, setToast] = useState<Toast | null>(null);
   const closeToast = useCallback(() => setToast(null), []);
 
@@ -199,6 +202,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setCurrentUserId(data.currentUserId);
     }
 
+    function checkStorage() {
+      setStorageBlocked(!canSaveData());
+    }
+
     // Chỉ hỏi server khi có cờ gợi ý (đặt lúc đăng nhập quản trị), để khách thường không phải gọi API này ở mỗi trang
     function checkAdmin() {
       if (hasAdminHint()) void refreshAdminSession();
@@ -207,6 +214,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     initializeStorage();
     loadFromStorage();
+    checkStorage();
     checkAdmin();
     // Lần render thứ hai ở đây là có chủ đích: lần render đầu phải khớp HTML từ server (ở đó không có localStorage),
     // và chỉ sau đó ta mới hiển thị dữ liệu đã lưu. Đây là cách chuẩn để tránh lỗi hydration.
@@ -738,6 +746,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         deleteUser,
       }}
     >
+      {storageBlocked && <StorageNotice />}
       {children}
       <CartToast toast={toast} onClose={closeToast} />
     </StoreContext.Provider>

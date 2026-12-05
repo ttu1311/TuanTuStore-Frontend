@@ -190,6 +190,8 @@ Unknown pages and unknown products show a Vietnamese "Lỗi 404" message.
 | `tuantustore-migrations` | ids of the one-time clean-ups this browser already ran, e.g. `remove-legacy-admin` (removes the old sample admin account `admin@tuantustore.vn` and every `role` field) `remove-contact-requests` (deletes the old key `tuantustore-contact-requests` left by the removed Liên hệ page), `remove-music-state` (deletes the old key `tuantustore-music` left by the removed background music player) `products-added-at` (writes `addedAt: null` on every product saved before that field existed, so none of them shows as "Mới") and `replace-<id>` for the 6 replaced products (see below); see `runMigrations` in `src/lib/storage.ts` | written on the first visit |
 | `tuantustore-recent-searches` | the last 5 keywords searched in the header search box, newest first (shown as "Tìm gần đây") | — (created at the first search) |
 
+- **Blocked or full storage:** the site still opens, shows the sample products and one notice line at the top; every action that
+  needs saving fails with a message (`canSaveData` in `src/lib/storage.ts`).
 - **First visit:** a key that does not exist yet is filled with its default value. A key that already has data is
   **never overwritten**, so refreshing the page keeps every change (new products, accounts, orders…).
 - **Products added in a later version** (the 5 specialties of Cà Mau): a browser that already had a product list

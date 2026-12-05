@@ -32,10 +32,14 @@ const seedBatches: { id: string; products: Product[] }[] = [
   { id: "dau-tay-da-lat", products: lamDongSwapProducts }, // Dâu tây sấy dẻo Đà Lạt thay Trà atiso Đà Lạt (tháng 11/2026)
 ];
 
+// Vùng lưu của trình duyệt, truyền bằng TÊN: khi trình duyệt chặn lưu trữ thì chỉ riêng việc đọc window.localStorage
+// cũng ném lỗi, nên phải đọc nó BÊN TRONG try.
+type StorageArea = "localStorage" | "sessionStorage";
+
 // Đọc một giá trị JSON. Trả về null khi thiếu khóa, văn bản không phải JSON hợp lệ hoặc storage bị chặn.
-export function readJSON<T>(key: string, storage: Storage = window.localStorage): T | null {
+export function readJSON<T>(key: string, area: StorageArea = "localStorage"): T | null {
   try {
-    const text = storage.getItem(key);
+    const text = window[area].getItem(key);
     return text === null ? null : (JSON.parse(text) as T);
   } catch {
     return null;
@@ -43,13 +47,25 @@ export function readJSON<T>(key: string, storage: Storage = window.localStorage)
 }
 
 // Lưu một giá trị dạng JSON. Trả về false khi trình duyệt từ chối (storage đầy hoặc bị chặn).
-export function writeJSON(key: string, value: unknown, storage: Storage = window.localStorage): boolean {
+export function writeJSON(key: string, value: unknown, area: StorageArea = "localStorage"): boolean {
   try {
-    storage.setItem(key, JSON.stringify(value));
+    window[area].setItem(key, JSON.stringify(value));
     return true;
   } catch {
     return false;
   }
+}
+
+// Trình duyệt có cho lưu dữ liệu lúc này không (false: bị chặn, hoặc bộ nhớ đã đầy). Thử ghi một khóa tạm rồi xóa ngay.
+export function canSaveData() {
+  const probe = "tuantustore-storage-check";
+  if (!writeJSON(probe, true)) return false;
+  try {
+    window.localStorage.removeItem(probe);
+  } catch {
+    return false;
+  }
+  return true;
 }
 
 // Lần truy cập đầu: điền giá trị mặc định cho mọi khóa còn thiếu (hoặc không đọc được).
@@ -328,7 +344,8 @@ type StoredData = {
 // Đọc mọi thứ website cần từ storage
 export function loadStoredData(): StoredData {
   return {
-    products: readJSON<Product[]>(STORAGE_KEYS.products) ?? [],
+    // Không đọc được (trình duyệt chặn lưu trữ, hoặc đầy nên chưa ghi được dữ liệu mẫu): vẫn bày danh sách mẫu để xem
+    products: readJSON<Product[]>(STORAGE_KEYS.products) ?? initialProducts,
     users: readJSON<User[]>(STORAGE_KEYS.users) ?? [],
     orders: readJSON<Order[]>(STORAGE_KEYS.orders) ?? [],
     cart: readJSON<CartItem[]>(STORAGE_KEYS.cart) ?? [],
@@ -366,22 +383,23 @@ function readWishlists(): Record<string, string[]> {
 
 function readCurrentUserId(): string | null {
   return (
-    readJSON<string>(STORAGE_KEYS.currentUser, window.sessionStorage) ??
-    readJSON<string>(STORAGE_KEYS.currentUser, window.localStorage)
+    readJSON<string>(STORAGE_KEYS.currentUser, "sessionStorage") ??
+    readJSON<string>(STORAGE_KEYS.currentUser, "localStorage")
   );
 }
 
 export function saveCurrentUserId(userId: string, remember: boolean): boolean {
   clearCurrentUserId();
-  return writeJSON(STORAGE_KEYS.currentUser, userId, remember ? window.localStorage : window.sessionStorage);
+  return writeJSON(STORAGE_KEYS.currentUser, userId, remember ? "localStorage" : "sessionStorage");
 }
 
 export function clearCurrentUserId() {
-  try {
-    window.localStorage.removeItem(STORAGE_KEYS.currentUser);
-    window.sessionStorage.removeItem(STORAGE_KEYS.currentUser);
-  } catch {
-    // storage bị chặn: không có gì để xóa
+  for (const area of ["localStorage", "sessionStorage"] as const) {
+    try {
+      window[area].removeItem(STORAGE_KEYS.currentUser);
+    } catch {
+      // storage bị chặn: không có gì để xóa
+    }
   }
 }
 
